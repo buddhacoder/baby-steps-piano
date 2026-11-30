@@ -6,21 +6,47 @@
   "use strict";
 
   const model = window.TheoryCardsModel;
-  if (!model) return;
+  const productApi = window.TheoryCardsProduct;
+  if (!model || !productApi) return;
+
+  const LEVEL_COPY = {
+    beginner: ["Beginner", "I can find middle C"],
+    returning: ["Returning", "I played, then life happened"],
+    intermediate: ["Intermediate", "I know some chords"]
+  };
+  const GOAL_COPY = {
+    songs: ["Songs I love", "Hear why a progression works"],
+    chords: ["Chords that stick", "Name them and play them"],
+    reading: ["The page", "Connect symbols to sound"]
+  };
 
   const state = {
     deck: null,
     cards: [],
     byId: new Map(),
+    songs: [],
+    songById: new Map(),
     srs: model.emptyState(),
+    product: productApi.emptyProduct(),
     face: "front",
+    view: "today",
+    songId: "",
+    decodeIndex: 0,
+    explain: "",
+    explainSource: "",
     playing: false,
     playToken: 0,
     toneTimers: null,
     wallTimers: [],
     silenceTimer: 0,
     focusCard: false,
+    onboardStep: 1,
+    onboardLevel: "",
+    onboardGoal: "",
+    billing: null,
+    waitlistNote: "",
     loaded: false,
+    songsLoaded: false,
     error: ""
   };
 
@@ -30,6 +56,8 @@
   let streakEl = null;
   let meterEl = null;
   let categoryEl = null;
+  let filterEl = null;
+  let tabsEl = null;
 
   function readStorage() {
     try {
@@ -53,6 +81,31 @@
       window.localStorage.setItem(model.STORAGE_KEY, payload);
     } catch {
       // The session still works until the page closes.
+    }
+  }
+
+  function readProduct() {
+    try {
+      const raw = typeof safeStorageGet === "function"
+        ? safeStorageGet(productApi.STORAGE_KEY)
+        : window.localStorage.getItem(productApi.STORAGE_KEY);
+      if (!raw) return productApi.emptyProduct();
+      return productApi.normalizeProduct(JSON.parse(raw));
+    } catch {
+      return productApi.emptyProduct();
+    }
+  }
+
+  function writeProduct() {
+    const payload = JSON.stringify(state.product);
+    if (typeof safeStorageSet === "function") {
+      safeStorageSet(productApi.STORAGE_KEY, payload);
+      return;
+    }
+    try {
+      window.localStorage.setItem(productApi.STORAGE_KEY, payload);
+    } catch {
+      // Local-only entitlement still applies until the tab closes.
     }
   }
 
@@ -83,7 +136,10 @@
     const key = state.srs.category || "all";
     const date = today();
     const existing = state.srs.sessions[key];
-    if (existing && existing.date === date && Array.isArray(existing.queue)) return existing;
+    const hasToday = Boolean(existing && existing.date === date && Array.isArray(existing.queue));
+    const gate = productApi.canOpenSession(state.product, date, key, hasToday);
+    if (!gate.ok) return { blocked: true, session: null };
+    if (hasToday) return { blocked: false, session: existing };
     const built = model.buildQueue({
       cards: state.cards,
       records: state.srs.records,
@@ -99,7 +155,7 @@
     };
     state.srs.sessions[key] = session;
     writeStorage();
-    return session;
+    return { blocked: false, session };
   }
 
   function currentCard(session) {
@@ -215,8 +271,7 @@
     if (ctx) state.toneTimers = { ctx, ids };
   }
 
-  async function onPlay() {
-    const card = currentCard(ensureSession());
+  async function playCard(card) {
     if (!card || !card.audio) return;
     const spec = model.expandCardAudio(card.audio);
     if (!spec) return;
@@ -255,33 +310,32 @@
     button.setAttribute("aria-pressed", state.playing ? "true" : "false");
   }
 
-  function updateHeader(session) {
+  function updateHeader(label, index, total) {
     if (!countEl || !streakEl || !meterEl) return;
-    const total = session && session.queue ? session.queue.length : 0;
-    const index = session ? Math.min(session.index, total) : 0;
-    const done = !session || total === 0 || index >= total;
-    if (!state.loaded) {
-      countEl.textContent = "Loading";
-    } else if (!total) {
-      countEl.textContent = "0 cards";
-    } else if (done) {
-      countEl.textContent = `${total} cards`;
-    } else {
-      countEl.textContent = `${index + 1} of ${total}`;
-    }
+    countEl.textContent = label;
     const progress = total ? Math.min(1, index / total) : 0;
     meterEl.style.width = `${Math.round(progress * 100)}%`;
     if (meterEl.parentElement) {
-      meterEl.parentElement.setAttribute("aria-valuemax", String(total));
-      meterEl.parentElement.setAttribute("aria-valuenow", String(index));
+      meterEl.parentElement.setAttribute("aria-valuemax", String(total || 0));
+      meterEl.parentElement.setAttribute("aria-valuenow", String(Math.min(index, total || 0)));
     }
-    if (state.srs.streak > 0) {
+    if (state.product.profile && state.srs.streak > 0 && state.view === "today") {
       streakEl.hidden = false;
       streakEl.textContent = state.srs.streak === 1 ? "1-day streak" : `${state.srs.streak}-day streak`;
     } else {
       streakEl.hidden = true;
       streakEl.textContent = "";
     }
+  }
+
+  function sessionLabel(session) {
+    const total = session && session.queue ? session.queue.length : 0;
+    const index = session ? Math.min(session.index, total) : 0;
+    const done = !session || total === 0 || index >= total;
+    if (!state.loaded) return { label: "Loading", index: 0, total: 0 };
+    if (!total) return { label: "0 cards", index: 0, total: 0 };
+    if (done) return { label: `${total} cards`, index: total, total };
+    return { label: `${index + 1} of ${total}`, index, total };
   }
 
   function element(tag, className, text) {
@@ -294,10 +348,19 @@
   function renderMessage(title, copy, action) {
     stage.replaceChildren();
     const block = element("div", "theory-cards-done");
-    block.appendChild(element("h3", "", title));
+    const heading = element("h3", "", title);
+    heading.id = "theoryCardsMessage";
+    block.appendChild(heading);
     block.appendChild(element("p", "", copy));
     if (action) block.appendChild(action);
     stage.appendChild(block);
+  }
+
+  function proButton(label) {
+    const button = element("button", "btn-primary theory-cards-more", label || "See Pro");
+    button.type = "button";
+    button.dataset.action = "upgrade";
+    return button;
   }
 
   function renderDone(session) {
@@ -309,15 +372,58 @@
       sessionSize: model.MORE_SIZE,
       excludeIds: new Set(session.queue)
     });
-    const more = element("button", "btn-primary theory-cards-more");
-    more.type = "button";
-    more.dataset.action = "more";
-    more.textContent = "A few more";
-    if (extra.queue.length) {
+    if (extra.queue.length && productApi.canExtendSession(state.product)) {
+      const more = element("button", "btn-primary theory-cards-more");
+      more.type = "button";
+      more.dataset.action = "more";
+      more.textContent = "A few more";
       renderMessage("That's the set.", "Nice and short. More will be here when you want them.", more);
       return;
     }
+    if (extra.queue.length) {
+      renderMessage(
+        "That's the set.",
+        "The free plan is one short set a day. It will be here again tomorrow. Pro keeps going when you want another handful.",
+        proButton("See Pro")
+      );
+      return;
+    }
     renderMessage("That's the set.", "Nothing else is waiting in this category today.");
+  }
+
+  function renderLimit() {
+    const back = element("button", "theory-cards-text-btn", "Back to today's category");
+    back.type = "button";
+    back.dataset.action = "resume-category";
+    const wrap = element("div", "theory-cards-actions");
+    wrap.append(proButton("See Pro"), back);
+    renderMessage(
+      "Today's free set is already open.",
+      "One short set a day on the free plan. Pro studies any category.",
+      wrap
+    );
+  }
+
+  function appendAudioControls(parent, card, spec) {
+    if (spec) {
+      const play = element("button", "btn-primary theory-card-play");
+      play.type = "button";
+      play.dataset.action = "play";
+      play.setAttribute("aria-label", "Play this example");
+      parent.appendChild(play);
+      if (spec.description) parent.appendChild(element("p", "theory-card-caption", spec.description));
+      const coverage = onscreenCoverage(spec);
+      if (coverage.total > 0 && coverage.visible === 0) {
+        parent.appendChild(element(
+          "p",
+          "theory-card-caption",
+          "You'll hear it. This pitch sits outside the on-screen keyboard."
+        ));
+      }
+    } else {
+      parent.appendChild(element("p", "theory-card-caption", "No audio on this card."));
+    }
+    paintPlayButton();
   }
 
   function renderCard(session, card) {
@@ -329,6 +435,7 @@
     flip.className = flipped ? "theory-card is-back" : "theory-card";
     flip.dataset.action = "flip";
     flip.setAttribute("aria-expanded", flipped ? "true" : "false");
+    flip.setAttribute("aria-label", flipped ? "Show the prompt" : "Show the answer");
 
     const kicker = element("span", "theory-card-kicker");
     const chip = element("span", state.srs.records[card.id] ? "theory-card-chip" : "theory-card-chip is-new");
@@ -357,62 +464,315 @@
     }
 
     const controls = element("div", "theory-card-controls");
-    if (spec) {
-      const play = element("button", "btn-primary theory-card-play");
-      play.type = "button";
-      play.dataset.action = "play";
-      controls.appendChild(play);
-      if (spec.description) {
-        controls.appendChild(element("p", "theory-card-caption", spec.description));
-      }
-      const coverage = onscreenCoverage(spec);
-      if (coverage.total > 0 && coverage.visible === 0) {
-        controls.appendChild(element(
-          "p",
-          "theory-card-caption",
-          "You'll hear it. This pitch sits outside the on-screen keyboard."
-        ));
-      }
-    } else {
-      controls.appendChild(element("p", "theory-card-caption", "No audio on this card."));
-    }
-
+    appendAudioControls(controls, card, spec);
     const grades = element("div", "theory-card-grades");
+    grades.setAttribute("role", "group");
+    grades.setAttribute("aria-label", "How well did you know this?");
     [
-      ["again", "Again"],
-      ["good", "Good"],
-      ["easy", "Easy"]
-    ].forEach(([grade, label]) => {
+      ["again", "Again", "See this again soon"],
+      ["good", "Good", "Knew it"],
+      ["easy", "Easy", "Knew it easily"]
+    ].forEach(([grade, label, help]) => {
       const button = element("button", `theory-card-grade is-${grade}`, label);
       button.type = "button";
       button.dataset.grade = grade;
+      button.setAttribute("aria-label", help);
       grades.appendChild(button);
     });
     controls.appendChild(grades);
     stage.appendChild(controls);
-    paintPlayButton();
     if (state.focusCard) {
       state.focusCard = false;
       flip.focus();
     }
   }
 
+  function choiceButton(group, value, title, detail, selected) {
+    const button = element("button", selected ? "theory-choice is-selected" : "theory-choice");
+    button.type = "button";
+    button.dataset.choiceGroup = group;
+    button.dataset.choice = value;
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    button.append(element("span", "theory-choice-title", title), element("span", "theory-choice-detail", detail));
+    return button;
+  }
+
+  function renderOnboarding() {
+    updateHeader(state.onboardStep === 1 ? "1 of 2" : "2 of 2", state.onboardStep, 2);
+    stage.replaceChildren();
+    const block = element("div", "theory-cards-done theory-onboard");
+    block.appendChild(element("p", "eyebrow", "About a minute"));
+    block.appendChild(element("h3", "", state.onboardStep === 1 ? "Where are you with the piano?" : "What should the cards serve?"));
+    block.appendChild(element(
+      "p",
+      "",
+      state.onboardStep === 1
+        ? "Pick the closest fit. You can study either way."
+        : "Today is 8 cards. Short on purpose."
+    ));
+    const group = element("div", "theory-choice-grid");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", state.onboardStep === 1 ? "Level" : "Goal");
+    const pairs = state.onboardStep === 1 ? LEVEL_COPY : GOAL_COPY;
+    const selected = state.onboardStep === 1 ? state.onboardLevel : state.onboardGoal;
+    Object.entries(pairs).forEach(([value, copy]) => {
+      group.appendChild(choiceButton(state.onboardStep === 1 ? "level" : "goal", value, copy[0], copy[1], selected === value));
+    });
+    block.appendChild(group);
+    const next = element("button", "btn-primary theory-cards-more", state.onboardStep === 1 ? "Continue" : "Start today's 8");
+    next.type = "button";
+    next.dataset.action = "onboard-next";
+    next.disabled = state.onboardStep === 1 ? !state.onboardLevel : !state.onboardGoal;
+    block.appendChild(next);
+    stage.appendChild(block);
+  }
+
+  function renderSongList() {
+    updateHeader(`${state.songs.length} songs`, 0, 0);
+    stage.replaceChildren();
+    const block = element("div", "theory-song-list");
+    block.appendChild(element("h3", "", "Decode a song"));
+    block.appendChild(element(
+      "p",
+      "theory-card-why",
+      "Chord patterns, and one public-domain hymn. No lyrics. What you hear is what you can carry to the next piece."
+    ));
+    if (!state.songsLoaded) {
+      block.appendChild(element("p", "", "Loading the starter songs."));
+      stage.appendChild(block);
+      return;
+    }
+    if (!state.songs.length) {
+      block.appendChild(element("p", "", "The song list didn’t load. Refresh the page to try again."));
+      stage.appendChild(block);
+      return;
+    }
+    const month = productApi.monthKey(today());
+    state.songs.forEach((song) => {
+      const gate = productApi.canOpenDecode(state.product, month, song.id);
+      const button = element("button", "theory-song");
+      button.type = "button";
+      button.dataset.action = "open-song";
+      button.dataset.songId = song.id;
+      button.setAttribute("aria-label", `${song.title}, ${song.pattern}`);
+      const title = element("span", "theory-song-title", song.title);
+      const pattern = element("span", "theory-song-pattern", song.pattern);
+      const blurb = element("span", "theory-song-blurb", song.blurb);
+      const meta = element("span", "theory-song-meta", gate.ok ? `${song.minutes} min` : "Pro");
+      button.append(title, pattern, blurb, meta);
+      block.appendChild(button);
+    });
+    const used = (state.product.usage.decodes[month] || []).length;
+    if (!productApi.isPro(state.product)) {
+      block.appendChild(element(
+        "p",
+        "theory-card-caption",
+        `${Math.min(used, productApi.FREE_DECODES_PER_MONTH)} of ${productApi.FREE_DECODES_PER_MONTH} free decodes used this month.`
+      ));
+    }
+    stage.appendChild(block);
+  }
+
+  function currentSong() {
+    return state.songById.get(state.songId) || null;
+  }
+
+  function renderDecode() {
+    const song = currentSong();
+    if (!song) {
+      state.view = "songs";
+      renderSongList();
+      return;
+    }
+    const cards = song.cards || [];
+    const card = cards[state.decodeIndex];
+    if (!card) {
+      updateHeader(`${cards.length} cards`, cards.length, cards.length);
+      renderMessage("That's the decode.", "The same moves show up in the next song. Today's cards are still one tap away.", element("button", "btn-primary theory-cards-more", "Back to songs"));
+      const back = stage.querySelector("button");
+      if (back) {
+        back.type = "button";
+        back.dataset.action = "songs";
+      }
+      return;
+    }
+    updateHeader(`${state.decodeIndex + 1} of ${cards.length}`, state.decodeIndex, cards.length);
+    stage.replaceChildren();
+    if (state.explain && state.decodeIndex === 0 && state.face === "front") {
+      const note = element("p", "theory-decode-note", state.explain);
+      stage.appendChild(note);
+    }
+    const flipped = state.face === "back";
+    const spec = card.audio ? model.expandCardAudio(card.audio) : null;
+    const flip = document.createElement("button");
+    flip.type = "button";
+    flip.className = flipped ? "theory-card is-back" : "theory-card";
+    flip.dataset.action = "flip";
+    flip.setAttribute("aria-expanded", flipped ? "true" : "false");
+    const kicker = element("span", "theory-card-kicker");
+    kicker.append(element("span", "theory-card-chip", song.pattern), document.createTextNode(song.title));
+    flip.appendChild(kicker);
+    const body = element("span", "theory-card-body");
+    if (!flipped) {
+      body.appendChild(element("span", "theory-card-prompt", card.front));
+      body.appendChild(element("span", "theory-card-hint", "Tap to flip"));
+    } else {
+      body.appendChild(element("span", "theory-card-prompt theory-card-answer", card.back));
+      body.appendChild(element("span", "theory-card-why", card.why));
+      body.appendChild(element("span", "theory-card-hint", "Tap to see the prompt"));
+    }
+    flip.appendChild(body);
+    stage.appendChild(flip);
+    if (!flipped) return;
+
+    const controls = element("div", "theory-card-controls");
+    appendAudioControls(controls, card, spec);
+    const row = element("div", "theory-card-grades");
+    const prev = element("button", "theory-card-grade", "Back");
+    prev.type = "button";
+    prev.dataset.action = "decode-prev";
+    prev.disabled = state.decodeIndex === 0 && state.face === "front";
+    const next = element("button", "theory-card-grade is-good", state.decodeIndex === cards.length - 1 ? "Finish" : "Next");
+    next.type = "button";
+    next.dataset.action = "decode-next";
+    row.append(prev, next);
+    controls.appendChild(row);
+    stage.appendChild(controls);
+  }
+
+  function renderUpgrade() {
+    updateHeader(productApi.isPro(state.product) ? "Pro" : "Free", 0, 0);
+    stage.replaceChildren();
+    const block = element("div", "theory-upgrade");
+    block.appendChild(element("p", "eyebrow", "Pro"));
+    block.appendChild(element("h3", "", productApi.isPro(state.product) ? "Pro is on for this browser." : "Keep the next song within reach."));
+    block.appendChild(element(
+      "p",
+      "",
+      "Unlimited daily sets and song decodes. " + productApi.PRICE_MONTHLY + " a month, or " + productApi.PRICE_YEARLY + " a year. No trial that turns into a charge."
+    ));
+    const plans = element("div", "theory-plan-grid");
+    plans.appendChild(planCard("monthly", productApi.PRICE_MONTHLY, "per month", "Billed monthly"));
+    plans.appendChild(planCard("yearly", productApi.PRICE_YEARLY, "per year", "Billed once a year"));
+    block.appendChild(plans);
+
+    const checkoutReady = Boolean(state.billing && state.billing.checkout);
+    if (!checkoutReady && !productApi.isPro(state.product)) {
+      block.appendChild(element("p", "theory-card-why", "Checkout is coming soon. Join the list and we’ll tell you when Pro opens."));
+      const form = document.createElement("form");
+      form.className = "theory-waitlist";
+      form.dataset.action = "waitlist";
+      const label = element("label", "theory-cards-filter");
+      label.setAttribute("for", "theoryCardsWaitlistEmail");
+      label.appendChild(element("span", "", "Email"));
+      const input = document.createElement("input");
+      input.id = "theoryCardsWaitlistEmail";
+      input.name = "email";
+      input.type = "email";
+      input.required = true;
+      input.autocomplete = "email";
+      input.inputMode = "email";
+      input.placeholder = "you@example.com";
+      input.setAttribute("aria-label", "Email for the Pro waitlist");
+      label.appendChild(input);
+      form.appendChild(label);
+      const submit = element("button", "btn-primary theory-cards-more", "Join the waitlist");
+      submit.type = "submit";
+      form.appendChild(submit);
+      if (state.waitlistNote) form.appendChild(element("p", "theory-card-caption", state.waitlistNote));
+      block.appendChild(form);
+    }
+
+    if (state.billing && state.billing.devPro && state.product.planSource !== "dev") {
+      const dev = element("button", "theory-cards-text-btn", "Unlock Pro on this device");
+      dev.type = "button";
+      dev.dataset.action = "dev-pro";
+      block.appendChild(dev);
+    }
+    if (state.product.planSource === "dev") {
+      const lock = element("button", "theory-cards-text-btn", "Use the free plan on this device");
+      lock.type = "button";
+      lock.dataset.action = "dev-free";
+      block.appendChild(lock);
+    }
+    const back = element("button", "theory-cards-text-btn", "Back to cards");
+    back.type = "button";
+    back.dataset.action = "today";
+    block.appendChild(back);
+    stage.appendChild(block);
+  }
+
+  function planCard(plan, price, period, detail) {
+    const button = element("button", "theory-plan");
+    button.type = "button";
+    button.dataset.action = "checkout";
+    button.dataset.plan = plan;
+    button.disabled = productApi.isPro(state.product);
+    const ready = Boolean(state.billing && state.billing.checkout);
+    button.append(
+      element("span", "theory-plan-price", price),
+      element("span", "theory-plan-period", period),
+      element("span", "theory-song-blurb", ready ? detail : "Coming soon")
+    );
+    button.setAttribute("aria-label", ready ? `Upgrade, ${price} ${period}` : `${price} ${period}, coming soon`);
+    return button;
+  }
+
+  function syncTabs() {
+    if (!tabsEl) return;
+    const onboard = !state.product.profile;
+    tabsEl.hidden = onboard;
+    if (filterEl) filterEl.hidden = onboard || state.view !== "today";
+    tabsEl.querySelectorAll("[data-tab]").forEach((tab) => {
+      const on = tab.dataset.tab === state.view || (state.view === "decode" && tab.dataset.tab === "songs");
+      tab.classList.toggle("is-selected", on);
+      tab.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
   function render() {
     if (!stage) return;
+    syncTabs();
+    if (!state.product.profile) {
+      renderOnboarding();
+      return;
+    }
+    if (state.view === "upgrade") {
+      renderUpgrade();
+      return;
+    }
+    if (state.view === "songs" || (state.view === "decode" && !state.songsLoaded)) {
+      if (state.view === "decode" && state.songsLoaded) {
+        renderDecode();
+        return;
+      }
+      renderSongList();
+      return;
+    }
+    if (state.view === "decode") {
+      renderDecode();
+      return;
+    }
     if (!state.loaded) {
-      updateHeader(null);
+      updateHeader("Loading", 0, 0);
       renderMessage("Loading today’s cards.", "One moment.");
       return;
     }
     if (state.error) {
-      updateHeader(null);
+      updateHeader("Cards", 0, 0);
       renderMessage("The card deck didn’t load.", "Refresh the page to try again.");
       return;
     }
-    const session = ensureSession();
-    updateHeader(session);
-    const card = currentCard(session);
-    if (!session.queue.length) {
+    const opened = ensureSession();
+    if (opened.blocked) {
+      updateHeader("Today", 0, 0);
+      renderLimit();
+      return;
+    }
+    const counts = sessionLabel(opened.session);
+    updateHeader(counts.label, counts.index, counts.total);
+    const card = currentCard(opened.session);
+    if (!opened.session.queue.length) {
       renderMessage(
         "Nothing is waiting today.",
         "This category is clear for now. Another one might still have a few."
@@ -420,41 +780,49 @@
       return;
     }
     if (!card) {
-      renderDone(session);
+      renderDone(opened.session);
       return;
     }
-    renderCard(session, card);
+    renderCard(opened.session, card);
   }
 
   function onGrade(grade) {
-    const session = ensureSession();
-    const card = currentCard(session);
-    if (!card) return;
+    const opened = ensureSession();
+    const card = currentCard(opened.session);
+    if (!card || opened.blocked) return;
     stop();
     const date = today();
     state.srs.records[card.id] = model.gradeRecord(state.srs.records[card.id], grade, date);
     const streak = model.nextStreak(state.srs.streak, state.srs.lastStudyDate, date);
     state.srs.streak = streak.streak;
     state.srs.lastStudyDate = streak.lastStudyDate;
-    state.srs.sessions[state.srs.category] = model.advanceSession(session, card.id, grade);
+    state.srs.sessions[state.srs.category] = model.advanceSession(opened.session, card.id, grade);
+    state.product = productApi.claimSession(state.product, date, state.srs.category || "all");
     state.face = "front";
     state.focusCard = true;
     writeStorage();
+    writeProduct();
     render();
   }
 
   function onMore() {
-    const session = ensureSession();
+    if (!productApi.canExtendSession(state.product)) {
+      state.view = "upgrade";
+      render();
+      return;
+    }
+    const opened = ensureSession();
+    if (opened.blocked || !opened.session) return;
     const extra = model.buildQueue({
       cards: state.cards,
       records: state.srs.records,
       category: state.srs.category,
       today: today(),
       sessionSize: model.MORE_SIZE,
-      excludeIds: new Set(session.queue)
+      excludeIds: new Set(opened.session.queue)
     });
     if (!extra.queue.length) return;
-    session.queue = session.queue.concat(extra.queue);
+    opened.session.queue = opened.session.queue.concat(extra.queue);
     state.face = "front";
     writeStorage();
     render();
@@ -471,8 +839,155 @@
     stop();
     state.srs.category = next || "all";
     state.face = "front";
+    state.view = "today";
     writeStorage();
     render();
+  }
+
+  function onOnboardNext() {
+    if (state.onboardStep === 1) {
+      if (!state.onboardLevel) return;
+      state.onboardStep = 2;
+      render();
+      return;
+    }
+    if (!state.onboardGoal || !state.onboardLevel) return;
+    state.product.profile = { level: state.onboardLevel, goal: state.onboardGoal };
+    state.product = productApi.normalizeProduct(state.product);
+    writeProduct();
+    state.view = "today";
+    state.focusCard = true;
+    render();
+  }
+
+  function openSong(songId) {
+    const month = productApi.monthKey(today());
+    const gate = productApi.canOpenDecode(state.product, month, songId);
+    if (!gate.ok) {
+      state.view = "upgrade";
+      render();
+      return;
+    }
+    if (!gate.already) {
+      state.product = productApi.recordDecode(state.product, month, songId);
+      writeProduct();
+    }
+    stop();
+    state.songId = songId;
+    state.decodeIndex = 0;
+    state.face = "front";
+    state.view = "decode";
+    state.explain = "";
+    state.explainSource = "";
+    const song = currentSong();
+    if (song && song.summary) state.explain = song.summary;
+    render();
+    void loadExplanation(song);
+  }
+
+  async function loadExplanation(song) {
+    if (!song) return;
+    try {
+      const response = await fetch("/api/song-decode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ songId: song.id })
+      });
+      if (!response.ok) return;
+      const payload = await response.json();
+      if (state.songId !== song.id || !payload || typeof payload.text !== "string" || !payload.text.trim()) return;
+      state.explain = payload.text.trim();
+      state.explainSource = payload.source || "";
+      if (state.view === "decode" && state.decodeIndex === 0 && state.face === "front") render();
+    } catch {
+      // The written summary stays on the card.
+    }
+  }
+
+  async function loadBilling() {
+    try {
+      const response = await fetch("/api/billing/status");
+      if (!response.ok) return;
+      state.billing = await response.json();
+      if (state.view === "upgrade") render();
+    } catch {
+      state.billing = { checkout: false, devPro: false };
+    }
+  }
+
+  async function startCheckout(plan) {
+    if (!state.billing || !state.billing.checkout) {
+      state.view = "upgrade";
+      render();
+      const input = document.getElementById("theoryCardsWaitlistEmail");
+      if (input) input.focus();
+      return;
+    }
+    try {
+      const response = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan })
+      });
+      const payload = await response.json();
+      if (payload && payload.url) {
+        window.location.assign(payload.url);
+        return;
+      }
+    } catch {
+      // Stay on the upgrade screen.
+    }
+    state.waitlistNote = "Checkout didn’t open. You can join the waitlist instead.";
+    if (state.billing) state.billing.checkout = false;
+    render();
+  }
+
+  async function onWaitlist(form) {
+    const input = form.querySelector("input[type='email']");
+    const email = productApi.normalizeEmail(input && input.value);
+    if (!email) {
+      state.waitlistNote = "Enter an email address to join the list.";
+      render();
+      return;
+    }
+    try {
+      window.localStorage.setItem("baby-steps-theory-cards-waitlist", email);
+    } catch {
+      // The server copy is the list that matters.
+    }
+    try {
+      const response = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, source: "cards-upgrade" })
+      });
+      if (!response.ok) throw new Error("waitlist");
+      state.waitlistNote = "You’re on the list. We’ll write when Pro opens.";
+    } catch {
+      state.waitlistNote = "Saved on this device. The list will pick it up when the server is reachable.";
+    }
+    render();
+  }
+
+  async function confirmCheckout() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("devPro") === "1") {
+      state.product = productApi.unlockDev(state.product);
+      writeProduct();
+    }
+    const sessionId = params.get("session_id");
+    if (params.get("checkout") !== "success" || !sessionId) return;
+    try {
+      const response = await fetch(`/api/billing/confirm?session_id=${encodeURIComponent(sessionId)}`);
+      const payload = await response.json();
+      if (payload && payload.pro) {
+        state.product = productApi.unlockStripe(state.product, sessionId);
+        writeProduct();
+        state.view = "upgrade";
+      }
+    } catch {
+      // A failed confirm leaves the free plan in place.
+    }
   }
 
   function ensureShell() {
@@ -501,36 +1016,122 @@
     meter.appendChild(meterEl);
     layout.appendChild(meter);
 
-    const filter = element("label", "theory-cards-filter");
-    filter.appendChild(element("span", "", "Category"));
+    tabsEl = element("div", "theory-cards-tabs");
+    tabsEl.setAttribute("role", "tablist");
+    tabsEl.setAttribute("aria-label", "Theory Cards");
+    [
+      ["today", "Today"],
+      ["songs", "Songs"],
+      ["upgrade", "Pro"]
+    ].forEach(([id, label]) => {
+      const tab = element("button", "theory-cards-tab", label);
+      tab.type = "button";
+      tab.dataset.tab = id;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", "false");
+      tabsEl.appendChild(tab);
+    });
+    layout.appendChild(tabsEl);
+
+    filterEl = element("label", "theory-cards-filter");
+    filterEl.appendChild(element("span", "", "Category"));
     categoryEl = document.createElement("select");
     categoryEl.id = "theoryCardsCategory";
+    categoryEl.setAttribute("aria-label", "Category");
     categoryEl.addEventListener("change", onCategoryChange);
-    filter.appendChild(categoryEl);
-    layout.appendChild(filter);
+    filterEl.appendChild(categoryEl);
+    layout.appendChild(filterEl);
 
     stage = element("div", "theory-cards-stage");
     layout.appendChild(stage);
     panel.appendChild(layout);
 
     panel.addEventListener("click", (event) => {
+      const choice = event.target.closest("[data-choice]");
+      if (choice && panel.contains(choice)) {
+        if (choice.dataset.choiceGroup === "level") state.onboardLevel = choice.dataset.choice;
+        if (choice.dataset.choiceGroup === "goal") state.onboardGoal = choice.dataset.choice;
+        render();
+        return;
+      }
       const gradeButton = event.target.closest("[data-grade]");
       if (gradeButton && panel.contains(gradeButton)) {
         onGrade(gradeButton.dataset.grade);
         return;
       }
+      const tab = event.target.closest("[data-tab]");
+      if (tab && panel.contains(tab)) {
+        stop();
+        state.face = "front";
+        state.view = tab.dataset.tab;
+        render();
+        return;
+      }
       const action = event.target.closest("[data-action]");
       if (!action || !panel.contains(action)) return;
-      if (action.dataset.action === "play") onPlay();
-      else if (action.dataset.action === "flip") onFlip();
-      else if (action.dataset.action === "more") onMore();
+      const name = action.dataset.action;
+      if (name === "play") {
+        const song = state.view === "decode" ? currentSong() : null;
+        const card = song ? song.cards[state.decodeIndex] : currentCard(ensureSession().session);
+        void playCard(card);
+      } else if (name === "flip") onFlip();
+      else if (name === "more") onMore();
+      else if (name === "upgrade") {
+        stop();
+        state.view = "upgrade";
+        render();
+      } else if (name === "today") {
+        stop();
+        state.view = "today";
+        render();
+      } else if (name === "songs") {
+        stop();
+        state.view = "songs";
+        render();
+      } else if (name === "onboard-next") onOnboardNext();
+      else if (name === "open-song") openSong(action.dataset.songId);
+      else if (name === "decode-next") {
+        const song = currentSong();
+        if (!song) return;
+        stop();
+        state.decodeIndex += 1;
+        state.face = "front";
+        render();
+      } else if (name === "decode-prev") {
+        stop();
+        state.face = "front";
+        state.decodeIndex = Math.max(0, state.decodeIndex - 1);
+        render();
+      } else if (name === "resume-category") {
+        state.srs.category = state.product.usage.sessionCategory || "all";
+        if (categoryEl) categoryEl.value = state.srs.category;
+        writeStorage();
+        state.view = "today";
+        render();
+      } else if (name === "checkout") void startCheckout(action.dataset.plan);
+      else if (name === "dev-pro") {
+        state.product = productApi.unlockDev(state.product);
+        writeProduct();
+        render();
+      } else if (name === "dev-free") {
+        state.product = productApi.lockFree(state.product);
+        writeProduct();
+        render();
+      }
+    });
+
+    panel.addEventListener("submit", (event) => {
+      const form = event.target.closest("form[data-action='waitlist']");
+      if (!form || !panel.contains(form)) return;
+      event.preventDefault();
+      void onWaitlist(form);
     });
   }
 
   function fillCategories() {
     if (!categoryEl) return;
     const names = categories();
-    if (!names.includes(state.srs.category)) state.srs.category = "all";
+    if (state.srs.category !== "all" && !names.includes(state.srs.category)) state.srs.category = "all";
     categoryEl.replaceChildren();
     const all = document.createElement("option");
     all.value = "all";
@@ -542,7 +1143,7 @@
       option.textContent = name;
       categoryEl.appendChild(option);
     });
-    categoryEl.value = state.srs.category;
+    categoryEl.value = names.includes(state.srs.category) || state.srs.category === "all" ? state.srs.category : "all";
   }
 
   async function loadDeck() {
@@ -566,6 +1167,23 @@
     }
   }
 
+  async function loadSongs() {
+    try {
+      const response = await fetch("./data/song-decodes.json?v=1", { cache: "no-store" });
+      if (!response.ok) throw new Error(`Songs ${response.status}`);
+      const payload = await response.json();
+      const songs = Array.isArray(payload && payload.songs) ? payload.songs : [];
+      state.songs = songs;
+      state.songById = new Map(songs.map((song) => [song.id, song]));
+      state.songsLoaded = true;
+      if (document.body.dataset.activeMode === "cards" && (state.view === "songs" || state.view === "decode")) render();
+    } catch {
+      state.songs = [];
+      state.songsLoaded = true;
+      if (document.body.dataset.activeMode === "cards" && state.view === "songs") render();
+    }
+  }
+
   function show() {
     ensureShell();
     render();
@@ -575,8 +1193,19 @@
     panel = document.getElementById("theoryCardsPanel");
     if (!panel) return;
     state.srs = readStorage();
+    state.product = readProduct();
     ensureShell();
     void loadDeck();
+    void loadSongs();
+    void loadBilling();
+    void confirmCheckout().then(() => {
+      const params = new URLSearchParams(window.location.search);
+      if ((params.get("mode") === "cards" || params.get("checkout") === "success") && typeof setMode === "function") {
+        setMode("cards");
+      } else if (document.body.dataset.activeMode === "cards") {
+        render();
+      }
+    });
   }
 
   window.BabyStepsTheoryCards = { show, stop };

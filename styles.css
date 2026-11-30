@@ -86,14 +86,16 @@ h2 {
 body[data-active-mode="compose"] .app-shell,
 body[data-active-mode="create"] .app-shell,
 body[data-active-mode="coach"] .app-shell,
-body[data-active-mode="theory"] .app-shell {
+body[data-active-mode="theory"] .app-shell,
+body[data-active-mode="cards"] .app-shell {
   padding-bottom: calc(var(--coach-dock-space) + 2rem);
 }
 
 body.coach-is-minimized[data-active-mode="compose"] .app-shell,
 body.coach-is-minimized[data-active-mode="create"] .app-shell,
 body.coach-is-minimized[data-active-mode="coach"] .app-shell,
-body.coach-is-minimized[data-active-mode="theory"] .app-shell {
+body.coach-is-minimized[data-active-mode="theory"] .app-shell,
+body.coach-is-minimized[data-active-mode="cards"] .app-shell {
   padding-bottom: calc(var(--coach-minimized-space) + 1.25rem);
 }
 
@@ -5680,7 +5682,8 @@ body[data-active-mode="theory"] .console #progressionOutput {
   body[data-active-mode="compose"] .app-shell,
   body[data-active-mode="create"] .app-shell,
   body[data-active-mode="coach"] .app-shell,
-  body[data-active-mode="theory"] .app-shell {
+  body[data-active-mode="theory"] .app-shell,
+  body[data-active-mode="cards"] .app-shell {
     padding-bottom: calc(var(--coach-dock-space) + 1.7rem);
   }
 
@@ -5788,14 +5791,16 @@ body[data-active-mode="theory"] .console #progressionOutput {
   body[data-active-mode="compose"] .app-shell,
   body[data-active-mode="create"] .app-shell,
   body[data-active-mode="coach"] .app-shell,
-  body[data-active-mode="theory"] .app-shell {
+  body[data-active-mode="theory"] .app-shell,
+  body[data-active-mode="cards"] .app-shell {
     padding-bottom: calc(var(--coach-dock-space) + 1.2rem);
   }
 
   body.coach-is-minimized[data-active-mode="compose"] .app-shell,
   body.coach-is-minimized[data-active-mode="create"] .app-shell,
   body.coach-is-minimized[data-active-mode="coach"] .app-shell,
-  body.coach-is-minimized[data-active-mode="theory"] .app-shell {
+  body.coach-is-minimized[data-active-mode="theory"] .app-shell,
+  body.coach-is-minimized[data-active-mode="cards"] .app-shell {
     padding-bottom: calc(var(--coach-minimized-space) + 0.95rem);
   }
 
@@ -7839,5 +7844,132 @@ body.feel-state-complete .today-practice-card {
   .theory-card-grade,
   .theory-card-play {
     transition: none;
+  }
+}
+
+.theory-cards-nav-link {
+  color: #1d4ea8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 0.35rem 0.2rem;
+  white-space: nowrap;
+}
+
+.theory-cards-nav-link:focus-visible,
+.theory-card:focus-visible,
+.theory-card-play:focus-visible,
+.theory-card-grade:focus-visible,
+.theory-choice:focus-visible,
+.theory-cards-tab:focus-visible,
+.theory-song:focus-visible,
+.theory-plan:focus-visible,
+.theory-cards-text-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.theory-cards-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.theory-cards-tab {
+  min-height: 44px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.theory-cards-tab.is-selected {
+  background: #1d6dee;
+  border-color: #1d6dee;
+  color: white;
+}
+
+.theory-choice-grid,
+.theory-song-list,
+.theory-upgrade,
+.theory-cards-actions {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.theory-choice,
+.theory-song,
+.theory-plan {
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.theory-choice.is-selected,
+.theory-plan.is-selected {
+  border-color: #1d6dee;
+  box-shadow: inset 0 0 0 1px #1d6dee;
+}
+
+.theory-choice-title,
+.theory-song-title,
+.theory-plan-price {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.theory-choice-detail,
+.theory-song-blurb,
+.theory-plan-period,
+.theory-song-meta {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.theory-song-pattern {
+  color: #1d4ea8;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.theory-cards-more:disabled,
+.theory-plan:disabled,
+.theory-card-grade:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.theory-cards-text-btn {
+  min-height: 44px;
+  background: transparent;
+}
+
+.theory-plan-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.theory-waitlist {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.theory-waitlist input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.theory-decode-note {
+  margin: 0;
+  color: #3e4d68;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .theory-plan-grid {
+    grid-template-columns: 1fr;
   }
 }

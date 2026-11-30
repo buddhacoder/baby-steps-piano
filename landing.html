@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Theory Cards — for adults at the piano</title>
+  <meta name="description" content="Theory Cards decodes the songs you love, one 5-minute card at a time, so what you learn carries to the next piece." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Urbanist:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="./assets/favicon-32.png?v=20260212b" />
+  <link rel="stylesheet" href="./landing.css?v=20261130launch" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="./landing.html">Theory Cards</a>
+      <a class="quiet" href="./index.html?mode=cards">Open the lab</a>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">For adults coming back to the piano</p>
+      <h1>One card. One song. Then the next one makes more sense.</h1>
+      <p class="lede">Theory Cards decodes the songs you love, one 5-minute card at a time, so what you learn carries to the next piece.</p>
+      <div class="actions">
+        <a class="btn primary" href="./index.html?mode=cards">Start today’s 8 cards</a>
+        <a class="btn ghost" href="#waitlist">Join the list</a>
+      </div>
+    </section>
+
+    <section>
+      <h2>What you get in five minutes</h2>
+      <div class="grid three">
+        <article class="card">
+          <h3>A set you can finish</h3>
+          <p>Eight cards, then you stop. Tomorrow has another short set. A missed day does not pile up.</p>
+        </article>
+        <article class="card">
+          <h3>Sound, then the reason</h3>
+          <p>Flip the card, press Play, and see the notes light on the keyboard. The one-line why is the part you take to the piano.</p>
+        </article>
+        <article class="card">
+          <h3>The next song, not a new subject</h3>
+          <p>Song Decode uses the same chords again: home, the lean of V, the softer vi. The pattern is the point.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><span class="num">1</span><div><strong>Say where you are.</strong><p>Beginner, returning, or intermediate. About a minute, then today’s cards.</p></div></li>
+        <li><span class="num">2</span><div><strong>Flip, play, grade.</strong><p>Again, Good, or Easy. The next set waits until you are ready to see the card.</p></div></li>
+        <li><span class="num">3</span><div><strong>Decode a progression.</strong><p>A four-chord loop, a ii–V–I, a 12-bar blues, and the chords of a public-domain hymn. No lyrics.</p></div></li>
+      </ol>
+    </section>
+
+    <section id="pricing">
+      <h2>Pricing</h2>
+      <div class="grid two">
+        <article class="price">
+          <h3>Free</h3>
+          <strong>$0</strong>
+          <p>One 8-card set a day. Three song decodes a month.</p>
+        </article>
+        <article class="price featured">
+          <h3>Pro</h3>
+          <strong>$4.99<span style="font-size:1rem;font-weight:600"> / month</span></strong>
+          <p>Or $39 a year. Unlimited sets and decodes. No trial that turns into a charge.</p>
+          <p><a href="./index.html?mode=cards">See Pro in the lab</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Questions</h2>
+      <details>
+        <summary>Do I need to read music?</summary>
+        <p>No. Cards play the sound and light the keys. Reading shows up only when you ask for it.</p>
+      </details>
+      <details>
+        <summary>Is this written for children?</summary>
+        <p>No. The voice is for adults who played before, or who are starting now and do not want a classroom pace.</p>
+      </details>
+      <details>
+        <summary>What if I skip a day?</summary>
+        <p>The next set is still eight cards. There is nothing to catch up.</p>
+      </details>
+      <details>
+        <summary>Can I cancel Pro?</summary>
+        <p>Yes, from the Stripe receipt. There is no free trial that becomes a subscription on its own.</p>
+      </details>
+      <details>
+        <summary>Whose songs are in Song Decode?</summary>
+        <p>Chord patterns you already hear everywhere, plus Amazing Grace as public-domain harmony. No copyrighted lyrics or melodies.</p>
+      </details>
+    </section>
+
+    <section id="waitlist">
+      <h2>Hear when Pro opens</h2>
+      <p class="lede">Checkout is off until the test account is connected. Leave an email and it stays on this server, not with another company.</p>
+      <form class="wait" id="waitlistForm">
+        <label>Email
+          <input id="waitlistEmail" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
+        </label>
+        <button class="btn primary" type="submit">Join the waitlist</button>
+        <p class="note" id="waitlistNote" role="status"></p>
+      </form>
+    </section>
+
+    <footer>
+      <p>Theory Cards is part of Baby Steps Piano Lab. Practice at the piano is still the point.</p>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      const form = document.getElementById("waitlistForm");
+      const note = document.getElementById("waitlistNote");
+      const input = document.getElementById("waitlistEmail");
+      const saved = window.localStorage.getItem("baby-steps-theory-cards-waitlist");
+      if (saved && input) {
+        input.value = saved;
+        note.textContent = "This browser already has you on the list.";
+      }
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const email = String(input.value || "").trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          note.textContent = "Enter an email address to join the list.";
+          return;
+        }
+        try {
+          window.localStorage.setItem("baby-steps-theory-cards-waitlist", email);
+        } catch (err) {
+          note.textContent = "This browser blocked local saving.";
+        }
+        try {
+          const response = await fetch("/api/waitlist", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email, source: "landing" })
+          });
+          if (!response.ok) throw new Error("waitlist");
+          note.textContent = "You’re on the list.";
+        } catch (err) {
+          note.textContent = "Saved on this device. The server list will pick it up when it is reachable.";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

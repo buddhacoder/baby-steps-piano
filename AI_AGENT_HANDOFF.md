@@ -228,6 +228,41 @@ npm start
 - Do not ship copyrighted songs/audio files without proper rights.
 - Preserve existing storage keys unless explicit migration code is added.
 
+## 12) Theory Cards product
+
+Theory Cards is a mode inside the lab, plus a public page at `landing.html` (`/welcome` serves the same file).
+
+Pitch: "Theory Cards decodes the songs you love, one 5-minute card at a time, so what you learn carries to the next piece."
+
+### Files
+- `theory-cards.js` — mode UI, onboarding, song decode, upgrade
+- `theory-cards-model.js` — deck audio expansion and SM-2
+- `theory-cards-product.js` — free/Pro rules, email check, Stripe test-key check
+- `data/theory-cards.json` — 350-card deck, unchanged
+- `data/song-decodes.json` — starter songs (chord patterns and one public-domain hymn, no lyrics)
+- `landing.html`, `landing.css`
+- `LAUNCH_CHECKLIST.md` — what Rey decides before live charges
+
+### Storage (do not fold these into `baby-steps-progress-v1`)
+- `baby-steps-theory-cards-v1` — reviews, streak, daily queue
+- `baby-steps-theory-cards-product-v1` — level, goal, plan, usage
+- `baby-steps-theory-cards-waitlist` — last email typed in this browser
+- `data/waitlist.json` — server copy, gitignored
+
+### Plan
+- Free: one 8-card set a day (the day is claimed on the first grade), 3 song decodes a month. Reopening a song does not cost another decode.
+- Pro: unlimited sets, categories, and decodes. $4.99/month or $39/year. No trial.
+- Checkout runs only with `sk_test_` plus both price ids. A live secret is refused. Missing keys show the waitlist.
+- Local testing: `?devPro=1` on localhost, or `THEORY_CARDS_DEV_PRO=1` to show "Unlock Pro on this device". Pro on a browser is not an account.
+
+### Audio
+Song cards use the same audio spec as the deck and `scheduleMidiChordAt` on the audio clock. Do not schedule song audio with chained `setTimeout`.
+
+### Endpoints
+- `POST /api/song-decode` — optional OpenAI blurb; always falls back to the song's written summary. No key required.
+- `GET /api/billing/status`, `POST /api/billing/checkout`, `GET /api/billing/confirm`
+- `POST /api/waitlist`
+
 ## 11) Recommended First Task for Incoming Agent
 
 Start Milestone 4 in this order:

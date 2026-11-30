@@ -162,4 +162,58 @@ assert(Object.keys(model.normalizeState(null).records).length === 0, "empty stor
 const month = model.addDays("2026-11-30", 1);
 assert(month === "2026-12-01", "due dates cross month boundaries");
 
-console.log(`theory cards ok: ${audioCards} audio, ${textCards} text, session ${model.SESSION_SIZE}`);
+const product = require("../theory-cards-product");
+const songs = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "song-decodes.json"), "utf8"));
+assert(Array.isArray(songs.songs) && songs.songs.length >= 3, "starter songs");
+const songIds = new Set();
+songs.songs.forEach((song) => {
+  assert(song.id && !songIds.has(song.id), `song id ${song.id}`);
+  songIds.add(song.id);
+  assert(song.title && song.pattern && song.summary && song.blurb, `${song.id} copy`);
+  assert(!Object.prototype.hasOwnProperty.call(song, "lyrics"), `${song.id} must not store lyrics`);
+  assert(Array.isArray(song.cards) && song.cards.length >= 3 && song.cards.length <= 8, `${song.id} card count`);
+  song.cards.forEach((card) => {
+    assert(card.front && card.back && card.why, `${card.id} fields`);
+    assert(!Object.prototype.hasOwnProperty.call(card, "lyrics"), `${card.id} lyrics`);
+    if (!card.audio) {
+      assert(model.expandCardAudio(card.audio) === null, `${card.id} text only`);
+      return;
+    }
+    const spec = model.expandCardAudio(card.audio);
+    assert(spec && spec.events.length > 0, `${card.id} audio`);
+    spec.events.forEach((event) => {
+      event.midi.forEach((midi) => {
+        assert(midi >= 48 && midi <= 84, `${card.id} stays on the on-screen keyboard (${midi})`);
+      });
+    });
+  });
+});
+
+const free = product.emptyProduct();
+assert(product.canOpenSession(free, "2026-11-30", "all", false).ok, "first session is open");
+const claimed = product.claimSession(free, "2026-11-30", "all");
+assert(claimed.usage.sessionDate === "2026-11-30", "claim records the day");
+assert(product.canOpenSession(claimed, "2026-11-30", "all", true).ok, "claimed category resumes");
+assert(!product.canOpenSession(claimed, "2026-11-30", "Intervals", false).ok, "a second category waits");
+assert(!product.canExtendSession(claimed), "free plan does not add another handful");
+assert(product.canOpenDecode(claimed, "2026-11", "four-chord-loop").ok, "first decode");
+let decoded = claimed;
+["four-chord-loop", "two-five-one", "twelve-bar-blues"].forEach((id) => {
+  decoded = product.recordDecode(decoded, "2026-11", id);
+});
+assert(product.canOpenDecode(decoded, "2026-11", "four-chord-loop").already, "reopening a decode is free");
+assert(!product.canOpenDecode(decoded, "2026-11", "amazing-grace-chords").ok, "the fourth decode waits for Pro");
+const pro = product.unlockDev(decoded);
+assert(product.isPro(pro) && product.canExtendSession(pro), "dev unlock opens Pro");
+assert(product.canOpenDecode(pro, "2026-11", "amazing-grace-chords").ok, "Pro decodes are open");
+assert(product.lockFree(pro).plan === "free", "dev lock returns to free");
+assert(product.normalizeEmail("  Ada@Example.com ") === "ada@example.com", "email is trimmed");
+assert(product.normalizeEmail("not-an-email") === "", "bad email is refused");
+assert(product.checkoutConfigured("", "", "").reason === "missing", "blank Stripe stays on the waitlist");
+assert(product.checkoutConfigured("sk_live_abc", "price_m", "price_y").reason === "live-key-refused", "live keys are refused");
+assert(product.checkoutConfigured("sk_test_abc", "price_m", "price_y").ok, "test keys can check out");
+assert(!product.checkoutConfigured("sk_test_your_key", "price_m", "price_y").ok, "placeholder test keys stay off");
+const roundTrip = product.normalizeProduct(JSON.parse(JSON.stringify(claimed)));
+assert(roundTrip.usage.sessionCategory === "all", "product usage survives a reload");
+
+console.log(`theory cards ok: ${audioCards} audio, ${textCards} text, session ${model.SESSION_SIZE}, songs ${songs.songs.length}`);

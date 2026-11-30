@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "note": "Chord patterns and public-domain harmony only. No lyrics. No copyrighted melodies. Add a song by appending an object with a unique id, pattern, and cards whose audio matches the theory-card audio spec.",
+  "songs": [
+    {
+      "id": "four-chord-loop",
+      "title": "The four-chord loop",
+      "pattern": "I – V – vi – IV",
+      "key": "C major",
+      "bpm": 84,
+      "minutes": 5,
+      "blurb": "The loop underneath a huge share of songs you already sing along to.",
+      "summary": "I is home. V leans forward. vi softens the color. IV lifts you back toward home. Once you can hear that order, you start catching it in the next song.",
+      "cards": [
+        {
+          "id": "four-chord-loop-home",
+          "front": "In C major, what is I?",
+          "back": "C major: C, E, G. This is home.",
+          "why": "The other three chords borrow their pull from this one. When the loop lands here, the song feels finished.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [60, 64, 67],
+            "description": "C major, held"
+          }
+        },
+        {
+          "id": "four-chord-loop-five",
+          "front": "Why does V feel like it wants to move?",
+          "back": "G major: G, B, D. The B is one step from C, so the ear leans home.",
+          "why": "That half-step lean is why a chorus can hang on V and still feel unfinished.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [67, 71, 74],
+            "description": "G major, held"
+          }
+        },
+        {
+          "id": "four-chord-loop-six",
+          "front": "What changes when the loop goes to vi?",
+          "back": "A minor: A, C, E. Same key, softer color.",
+          "why": "vi keeps the C-major notes nearby but drops the bright major third. The lyric can turn tender without leaving the key.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [69, 72, 76],
+            "description": "A minor, held"
+          }
+        },
+        {
+          "id": "four-chord-loop-four",
+          "front": "What does IV do on the way back?",
+          "back": "F major: F, A, C. It lifts, then hands you back to I.",
+          "why": "IV shares the note C with home, so the return feels easy instead of sudden.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [65, 69, 72],
+            "description": "F major, held"
+          }
+        },
+        {
+          "id": "four-chord-loop-all",
+          "front": "Hear the loop in order.",
+          "back": "I, V, vi, IV. Home, lean, soften, lift.",
+          "why": "If you can name those four feelings, the same loop is recognizable in the next piece.",
+          "audio": {
+            "type": "progression",
+            "bpm": 84,
+            "description": "I, V, vi, IV, one bar each",
+            "events": [
+              { "midi": [60, 64, 67], "beats": 2, "velocity": 96, "gate": 0.9 },
+              { "midi": [67, 71, 74], "beats": 2, "velocity": 96, "gate": 0.9 },
+              { "midi": [69, 72, 76], "beats": 2, "velocity": 90, "gate": 0.9 },
+              { "midi": [65, 69, 72], "beats": 2, "velocity": 96, "gate": 0.9 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-five-one",
+      "title": "The jazz turnaround",
+      "pattern": "ii – V – I",
+      "key": "C major",
+      "bpm": 92,
+      "minutes": 4,
+      "blurb": "The short path jazz standards use to get home.",
+      "summary": "ii prepares, V points, I arrives. The guide tones move by step, which is why the turnaround sounds inevitable even when the tune is new.",
+      "cards": [
+        {
+          "id": "two-five-one-two",
+          "front": "What is ii in C major?",
+          "back": "D minor: D, F, A. A step away from home, not home yet.",
+          "why": "ii shares notes with IV, but it points forward into V instead of settling.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [62, 65, 69],
+            "description": "D minor, held"
+          }
+        },
+        {
+          "id": "two-five-one-five",
+          "front": "What does the 7th add to V?",
+          "back": "G7: G, B, D, F. F falls to E when C major arrives.",
+          "why": "That F-to-E step is the sound of a turnaround clicking shut.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [55, 59, 62, 65],
+            "description": "G7, held"
+          }
+        },
+        {
+          "id": "two-five-one-one",
+          "front": "Where does ii–V land?",
+          "back": "C major. The B of G7 resolves up to C, and F resolves down to E.",
+          "why": "Two small steps, and the phrase feels done. The next tune will use the same two steps.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [60, 64, 67],
+            "description": "C major, held"
+          }
+        },
+        {
+          "id": "two-five-one-all",
+          "front": "Hear ii, then V7, then I.",
+          "back": "D minor, G7, C major.",
+          "why": "Listen for the F in G7 falling to E. That is the turnaround.",
+          "audio": {
+            "type": "progression",
+            "bpm": 92,
+            "description": "ii, V7, I",
+            "events": [
+              { "midi": [62, 65, 69], "beats": 2, "velocity": 92, "gate": 0.88 },
+              { "midi": [55, 59, 62, 65], "beats": 2, "velocity": 96, "gate": 0.88 },
+              { "midi": [48, 60, 64, 67], "beats": 2, "velocity": 100, "gate": 0.92 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "twelve-bar-blues",
+      "title": "12-bar blues",
+      "pattern": "I7 – IV7 – V7",
+      "key": "C",
+      "bpm": 76,
+      "minutes": 5,
+      "blurb": "A 12-bar form you can carry to almost any blues you sit down with.",
+      "summary": "Three dominant chords, twelve bars. The flat seventh keeps every chord a little restless, which is why the form can loop all night.",
+      "cards": [
+        {
+          "id": "twelve-bar-blues-form",
+          "front": "How long is a 12-bar blues?",
+          "back": "Twelve bars of 4/4: four on I, two on IV, two on I, one on V, one on IV, two on I.",
+          "why": "The map is the song. Once the map is in your hands, the next blues is the same house with different furniture.",
+          "audio": null
+        },
+        {
+          "id": "twelve-bar-blues-one",
+          "front": "Why is the I chord a dominant 7th?",
+          "back": "C7: C, E, G, B♭. The B♭ is the flat 7th.",
+          "why": "That B♭ refuses to settle the way a plain major chord would. The groove stays in motion.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [48, 52, 55, 58],
+            "description": "C7, held"
+          }
+        },
+        {
+          "id": "twelve-bar-blues-four",
+          "front": "What does bar 5 do?",
+          "back": "It moves to IV7. In C, that is F7: F, A, C, E♭.",
+          "why": "The move up to IV is the chorus of the form. Your ear marks it even when you are not counting.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [53, 57, 60, 63],
+            "description": "F7, held"
+          }
+        },
+        {
+          "id": "twelve-bar-blues-slice",
+          "front": "Hear the first four bars, then the IV.",
+          "back": "I7, I7, IV7, I7. Home, home, lift, home.",
+          "why": "This slice is half the form. The V7 later uses the same restless seventh you just heard.",
+          "audio": {
+            "type": "progression",
+            "bpm": 76,
+            "description": "I7, I7, IV7, I7",
+            "events": [
+              { "midi": [48, 52, 55, 58], "beats": 2, "velocity": 96, "gate": 0.86 },
+              { "midi": [48, 52, 55, 58], "beats": 2, "velocity": 90, "gate": 0.86 },
+              { "midi": [53, 57, 60, 63], "beats": 2, "velocity": 100, "gate": 0.86 },
+              { "midi": [48, 52, 55, 58], "beats": 2, "velocity": 96, "gate": 0.86 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "amazing-grace-chords",
+      "title": "Amazing Grace",
+      "pattern": "I – IV – I – V – I",
+      "key": "C major",
+      "bpm": 72,
+      "minutes": 4,
+      "publicDomain": true,
+      "blurb": "A public-domain hymn. Chords only, so you can hear the harmony without the tune written out.",
+      "summary": "The phrase leaves home for IV, comes back, touches V, and settles on I. Hymns use that shape because a congregation can feel the period even before the last word.",
+      "cards": [
+        {
+          "id": "amazing-grace-home",
+          "front": "Where does the phrase begin?",
+          "back": "On I. In this key, C major.",
+          "why": "Starting at home lets the later IV feel like a visit, not a new song.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [60, 64, 67],
+            "description": "C major, held"
+          }
+        },
+        {
+          "id": "amazing-grace-four",
+          "front": "Which chord carries the middle of the phrase?",
+          "back": "IV, F major. It shares the note C with home.",
+          "why": "Shared notes are why the harmony can move and still sound like the same hymn.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [65, 69, 72],
+            "description": "F major, held"
+          }
+        },
+        {
+          "id": "amazing-grace-five",
+          "front": "What asks the phrase to finish?",
+          "back": "V, G major. It leans, and I answers.",
+          "why": "You will meet this same lean in the four-chord loop. Different song, same pull.",
+          "audio": {
+            "type": "chord",
+            "play": "block",
+            "midi": [67, 71, 74],
+            "description": "G major, held"
+          }
+        },
+        {
+          "id": "amazing-grace-phrase",
+          "front": "Hear the phrase as chords.",
+          "back": "I, I, IV, I, then I, V, I.",
+          "why": "No tune is played here on purpose. The chords are the lesson you can carry.",
+          "audio": {
+            "type": "progression",
+            "bpm": 72,
+            "description": "I, I, IV, I, I, V, I",
+            "events": [
+              { "midi": [60, 64, 67], "beats": 2, "velocity": 90, "gate": 0.9 },
+              { "midi": [60, 64, 67], "beats": 2, "velocity": 84, "gate": 0.9 },
+              { "midi": [65, 69, 72], "beats": 2, "velocity": 94, "gate": 0.9 },
+              { "midi": [60, 64, 67], "beats": 2, "velocity": 90, "gate": 0.9 },
+              { "midi": [60, 64, 67], "beats": 2, "velocity": 86, "gate": 0.9 },
+              { "midi": [67, 71, 74], "beats": 2, "velocity": 96, "gate": 0.9 },
+              { "midi": [48, 60, 64, 67], "beats": 2, "velocity": 100, "gate": 0.92 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
