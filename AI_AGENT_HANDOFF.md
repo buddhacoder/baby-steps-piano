@@ -232,11 +232,13 @@ npm start
 
 Theory Cards is a mode inside the lab, plus a public page at `landing.html` (`/welcome` serves the same file).
 
-Pitch: "Theory Cards decodes the songs you love, one 5-minute card at a time, so what you learn carries to the next piece."
+Pitch: "Learn music theory in 5 minutes a day, with cards you can hear and play."
+
+Home is today's theory set. Song examples live on a secondary tab, Theory in real music.
 
 ### Files
-- `theory-cards.js` — mode UI, onboarding, welcome loop, paste-chord decode, upgrade
-- `theory-cards-model.js` — deck audio expansion, SM-2, goal ranking, starter queue, MIDI fit
+- `theory-cards.js` — mode UI, onboarding, topic mastery, optional real-music tab, upgrade
+- `theory-cards-model.js` — deck audio expansion, SM-2, topic curriculum, starter queue, MIDI fit
 - `theory-cards-product.js` — free/Pro rules, offline chord charts, email check, Stripe test-key check
 - `data/theory-cards.json` — 350-card deck, unchanged
 - `data/song-decodes.json` — starter songs (chord patterns and one public-domain hymn, no lyrics)
@@ -251,9 +253,9 @@ Pitch: "Theory Cards decodes the songs you love, one 5-minute card at a time, so
 
 ### Plan
 - Free: one 8-card set a day (the day is claimed on the first grade), 3 song decodes a month. Reopening a song does not cost another decode.
-- The first set comes from the onboarding level and goal (`starterQueue`). Songs and chords start on triads and I–V–vi–IV. Reading starts on middle-C notes and intervals. Returning and intermediate skip the absolute basics. Extreme-range keyboard cards (below C3 or above C6) are ranked last. A brand-new user is not queued at A0.
-- After onboarding, the first screen plays I–V–vi–IV, then the four-chord decode, then the quiz. The Pro wall waits until that set and one decode are both finished.
-- Pro: unlimited sets, categories, and decodes. $4.99/month, $39/year, or $59 once (Founding lifetime, first 200, capped in Stripe). No trial.
+- The first screen after onboarding is today's 8 theory cards, not a song. The first set comes from the level and topic (`starterQueue`): intervals, triads, scales, key signatures, or chord functions. Triads begin with a major chord, then a minor chord. Reading still starts on middle-C notes. Returning and intermediate skip the absolute basics. Extreme-range keyboard cards (below C3 or above C6) rank last. A new user is not queued at A0.
+- Topics are levels with a mastery count (`topicMastery`): a card is known after a Good or Easy (`repetitions >= 1`). Some cards add one line, "Heard in: …", with Play. The In music tab can paste a chord chart or open a built-in pattern. It is not the home screen.
+- The Pro wall appears when the free daily set is finished. Copy stays soft. Pro is unlimited daily sets. $4.99/month, $39/year, or $59 once (Founding lifetime, first 200, capped in Stripe). No trial.
 - Checkout runs only with `sk_test_` plus price ids. Month and year are Checkout `subscription`. Lifetime is Checkout `payment` and needs `STRIPE_PRICE_LIFETIME`. A live secret is refused. Missing keys show the waitlist.
 - Local testing: `?devPro=1` on localhost, or `THEORY_CARDS_DEV_PRO=1` to show "Unlock Pro on this device". Pro on a browser is not an account.
 - Static hosting with no `/api` still plays cards and decodes pasted chords in the browser. Waitlist and checkout say checkout is opening soon.

@@ -18,7 +18,7 @@
   const PRICE_LIFETIME = "$59";
   const FOUNDING_CAP = 200;
   const LEVELS = ["beginner", "returning", "intermediate"];
-  const GOALS = ["songs", "chords", "reading"];
+  const GOALS = ["intervals", "triads", "scales", "keys", "functions", "songs", "chords", "reading"];
 
   function emptyProduct() {
     return {
@@ -159,7 +159,7 @@
   function shouldOfferPro(product) {
     if (isPro(product)) return false;
     const usage = product && product.usage ? product.usage : {};
-    return Boolean(usage.finishedSet && usage.finishedDecode);
+    return Boolean(usage.finishedSet);
   }
 
   function markWelcome(product) {

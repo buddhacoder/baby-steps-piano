@@ -313,23 +313,110 @@
     return card.audio.midi.some((midi) => midi < KEYBOARD_LOW || midi > KEYBOARD_HIGH);
   }
 
+  const TOPICS = [
+    { id: "intervals", title: "Intervals", level: 1, categories: ["Intervals"] },
+    { id: "triads", title: "Triads", level: 2, categories: ["Chords"] },
+    { id: "keys", title: "Key signatures", level: 3, categories: ["Key Signatures", "Circle of Fifths"] },
+    { id: "scales", title: "Scales", level: 4, categories: ["Scales & Modes", "Scales in 12 Keys"] },
+    { id: "functions", title: "Chord functions", level: 5, categories: ["Diatonic Chords", "Progressions & Cadences", "Harmony"] },
+    { id: "notation", title: "Notation", level: 6, categories: ["Notation", "Rhythm", "Dynamics & Articulation", "Tempo & Terms"] },
+    { id: "keyboard", title: "The keyboard", level: 7, categories: ["Keyboard"] },
+    { id: "technique", title: "Technique", level: 8, categories: ["Arpeggios in 12 Keys", "Fingering Technique", "Form & Style"] }
+  ];
+
+  const VI_AUDIO = {
+    type: "chord",
+    play: "block",
+    midi: [69, 72, 76],
+    description: "A minor, held"
+  };
+  const TWO_FIVE_AUDIO = {
+    type: "progression",
+    bpm: 84,
+    description: "ii, V, I",
+    events: [
+      { midi: [62, 65, 69], beats: 2, velocity: 90, gate: 0.9 },
+      { midi: [67, 71, 74, 77], beats: 2, velocity: 96, gate: 0.9 },
+      { midi: [60, 64, 67], beats: 2, velocity: 96, gate: 0.9 }
+    ]
+  };
+
+  function topicOf(card) {
+    const category = card && card.category;
+    for (let i = 0; i < TOPICS.length; i += 1) {
+      if (TOPICS[i].categories.indexOf(category) !== -1) return TOPICS[i];
+    }
+    return null;
+  }
+
+  function pathFor(goal) {
+    const paths = {
+      intervals: ["intervals", "triads", "scales", "keys", "functions", "notation", "keyboard", "technique"],
+      scales: ["scales", "keys", "intervals", "triads", "functions", "notation", "keyboard", "technique"],
+      keys: ["keys", "scales", "notation", "intervals", "triads", "functions", "keyboard", "technique"],
+      functions: ["functions", "triads", "keys", "scales", "intervals", "notation", "keyboard", "technique"],
+      reading: ["notation", "keyboard", "intervals", "keys", "triads", "scales", "functions", "technique"]
+    };
+    return paths[goal] || ["triads", "functions", "intervals", "scales", "keys", "notation", "keyboard", "technique"];
+  }
+
+  function focusTopic(goal) {
+    const id = pathFor(goal)[0];
+    for (let i = 0; i < TOPICS.length; i += 1) {
+      if (TOPICS[i].id === id) return TOPICS[i];
+    }
+    return TOPICS[0];
+  }
+
+  function cardInTopic(card, category) {
+    if (!card) return false;
+    if (!category || category === "all") return true;
+    if (String(category).indexOf("topic:") === 0) {
+      const topicId = String(category).slice(6);
+      const topic = TOPICS.find((item) => item.id === topicId);
+      return Boolean(topic && topic.categories.indexOf(card.category) !== -1);
+    }
+    return card.category === category;
+  }
+
   function goalRank(card, profile) {
     if (!profile) return 0;
     if (isExtremeKeyboard(card)) return 100;
-    const category = card.category || "";
-    const returning = profile.level === "returning" || profile.level === "intermediate";
-    const midi = card.audio && Array.isArray(card.audio.midi) ? card.audio.midi[0] : null;
-    const nearMiddle = Number.isFinite(midi) && midi >= 60 && midi <= 72;
-    if (profile.goal === "reading") {
-      if (category === "Keyboard") return nearMiddle ? 0 : 2;
-      if (category === "Intervals") return 1;
-      if (category === "Notation") return returning ? 1 : 3;
-      return 4;
+    const topic = topicOf(card);
+    const path = pathFor(profile.goal);
+    const index = topic ? path.indexOf(topic.id) : -1;
+    let rank = index < 0 ? path.length : index;
+    if (topic && topic.id === "keyboard") {
+      const midi = card.audio && Array.isArray(card.audio.midi) ? card.audio.midi[0] : null;
+      if (!(Number.isFinite(midi) && midi >= 60 && midi <= 72)) rank += 1;
     }
-    if (category === "Chords" || category === "Diatonic Chords" || category === "Progressions & Cadences") return 0;
-    if (category === "Harmony") return 1;
-    if (category === "Keyboard") return returning ? 9 : 6;
-    return 3;
+    return rank;
+  }
+
+  function topicMastery(cards, records) {
+    const list = Array.isArray(cards) ? cards : [];
+    const book = records || {};
+    return TOPICS.map((topic) => {
+      const members = list.filter((card) => card && topic.categories.indexOf(card.category) !== -1);
+      const known = members.filter((card) => book[card.id] && book[card.id].repetitions >= 1).length;
+      return { id: topic.id, title: topic.title, level: topic.level, total: members.length, known };
+    });
+  }
+
+  function heardExample(card) {
+    if (!card) return null;
+    const id = card.id || "";
+    if (id === "chord-minor") return { line: "Heard in: the vi of a I–V–vi–IV loop", audio: VI_AUDIO };
+    if (id === "prog-ii-v-i" || id === "chord-dom7" || id === "fn-dominant") {
+      return { line: "Heard in: a ii–V–I turnaround", audio: TWO_FIVE_AUDIO };
+    }
+    if (id === "chord-major" || id === "prog-i-iv-v" || id === "prog-i-vi-iv-v" || id === "dia-c-major-triads" || card.category === "Chords" || card.category === "Progressions & Cadences" || card.category === "Diatonic Chords") {
+      return { line: "Heard in: I–V–vi–IV pop loop", audio: WELCOME_AUDIO };
+    }
+    if (id === "int-major-3rd" || id === "int-minor-3rd") {
+      return { line: "Heard in: the color of a triad", audio: id === "int-minor-3rd" ? VI_AUDIO : WELCOME_AUDIO };
+    }
+    return null;
   }
 
   function starterIds(profile) {
@@ -340,10 +427,30 @@
         ? ["key-c4", "key-e4", "key-g4", "int-major-3rd", "int-perfect-5th", "int-octave", "not-treble-clef", "not-key-signature"]
         : ["key-c4", "key-d4", "key-e4", "key-f4", "key-g4", "int-major-2nd", "int-major-3rd", "int-perfect-5th"];
     }
-    if (returning) {
-      return ["chord-dom7", "chord-maj7", "inv-first", "prog-ii-v-i", "prog-i-vi-iv-v", "cad-authentic", "dia-c-major-triads", "cad-half"];
+    if (goal === "intervals") {
+      return returning
+        ? ["int-major-3rd", "int-minor-3rd", "int-tritone", "int-minor-6th", "int-minor-7th", "int-major-7th", "int-octave", "int-perfect-4th"]
+        : ["int-major-2nd", "int-major-3rd", "int-minor-3rd", "int-perfect-4th", "int-perfect-5th", "int-octave", "int-minor-2nd", "int-tritone"];
     }
-    return ["chord-major", "chord-minor", "dia-c-major-triads", "prog-i-iv-v", "prog-i-vi-iv-v", "prog-ii-v-i", "chord-dom7", "cad-authentic"];
+    if (goal === "scales") {
+      return returning
+        ? ["scale-harmonic-minor", "scale-melodic-minor", "scale-blues", "mode-dorian", "mode-mixolydian", "ks-d-major", "ks-a-major", "cof-circle"]
+        : ["scale-major", "scale-natural-minor", "scale-major-pentatonic", "scale-minor-pentatonic", "ks-c-major", "ks-g-major", "int-major-2nd", "int-minor-3rd"];
+    }
+    if (goal === "keys") {
+      return returning
+        ? ["ks-a-major", "ks-e-major", "ks-bb-major", "ks-eb-major", "cof-relative", "cof-parallel", "scale-major", "not-key-signature"]
+        : ["ks-c-major", "ks-g-major", "ks-f-major", "ks-d-major", "not-key-signature", "not-sharp", "not-flat", "cof-circle"];
+    }
+    if (goal === "functions") {
+      return returning
+        ? ["prog-ii-v-i", "cad-authentic", "cad-deceptive", "fn-dominant", "dia-g-major-sevenths", "chord-dom7", "neap-function", "cof-key-relationships"]
+        : ["fn-tonic", "fn-subdominant", "fn-dominant", "dia-c-major-triads", "prog-i-iv-v", "cad-authentic", "chord-major", "chord-minor"];
+    }
+    if (returning) {
+      return ["chord-dom7", "chord-maj7", "chord-m7", "inv-first", "dia-g-major-sevenths", "prog-ii-v-i", "cad-authentic", "fn-dominant"];
+    }
+    return ["chord-major", "chord-minor", "chord-dim", "inv-root", "dia-c-major-triads", "prog-i-iv-v", "fn-tonic", "fn-dominant"];
   }
 
   function starterQueue(options) {
@@ -367,7 +474,7 @@
     const fresh = [];
     cards.forEach((card, index) => {
       if (!card || typeof card.id !== "string" || exclude.has(card.id)) return;
-      if (category !== "all" && card.category !== category) return;
+      if (!cardInTopic(card, category)) return;
       const record = records[card.id];
       if (!record) {
         fresh.push({ id: card.id, index, rank: goalRank(card, options && options.profile) });
@@ -473,6 +580,11 @@
     nextStreak,
     fitMidiRange,
     isExtremeKeyboard,
+    TOPICS,
+    topicOf,
+    focusTopic,
+    topicMastery,
+    heardExample,
     starterQueue,
     buildQueue,
     advanceSession,

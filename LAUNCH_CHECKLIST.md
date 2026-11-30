@@ -1,6 +1,6 @@
 # Theory Cards launch checklist
 
-Rey decides these before anyone is charged. The lab already runs without them: free cards, song decodes, and the waitlist.
+Rey decides these before anyone is charged. The lab already runs without them: the daily theory set, the optional In music tab, and the waitlist. Home is the flashcard set. Songs are not the front door.
 
 ## Before Stripe live mode
 

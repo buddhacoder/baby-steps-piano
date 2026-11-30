@@ -7964,6 +7964,57 @@ body.feel-state-complete .today-practice-card {
   line-height: 1.4;
 }
 
+.theory-path {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.theory-path-label {
+  margin: 0;
+  color: #3e4d68;
+  font-size: 0.82rem;
+}
+
+.theory-path-meters {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.28rem;
+}
+
+.theory-path-meter {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: #e4e9f2;
+  overflow: hidden;
+}
+
+.theory-path-meter.is-current {
+  outline: 2px solid #1d6dee;
+  outline-offset: 1px;
+}
+
+.theory-path-fill {
+  display: block;
+  height: 100%;
+  background: #1d6dee;
+}
+
+.theory-heard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  align-items: center;
+  margin: 0;
+  color: #3e4d68;
+  font-size: 0.92rem;
+}
+
+.theory-heard .theory-cards-text-btn {
+  width: auto;
+  min-height: 44px;
+}
+
 .theory-waitlist {
   display: grid;
   gap: 0.55rem;

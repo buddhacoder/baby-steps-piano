@@ -15,9 +15,11 @@
     intermediate: ["Intermediate", "I know some chords"]
   };
   const GOAL_COPY = {
-    songs: ["Songs I love", "Hear why a progression works"],
-    chords: ["Chords that stick", "Name them and play them"],
-    reading: ["The page", "Connect symbols to sound"]
+    intervals: ["Intervals", "The distance between two notes"],
+    triads: ["Triads", "Major and minor, by ear"],
+    scales: ["Scales", "The pattern inside a key"],
+    keys: ["Key signatures", "Sharps, flats, and relatives"],
+    functions: ["Chord functions", "Tonic, subdominant, dominant"]
   };
 
   const state = {
@@ -60,6 +62,7 @@
   let categoryEl = null;
   let filterEl = null;
   let tabsEl = null;
+  let pathEl = null;
 
   function readStorage() {
     try {
@@ -113,25 +116,6 @@
 
   function today() {
     return model.localDateString();
-  }
-
-  function categories() {
-    const ordered = [];
-    const seen = new Set();
-    const meta = state.deck && state.deck.meta && state.deck.meta.categories;
-    if (meta && typeof meta === "object") {
-      Object.keys(meta).forEach((name) => {
-        if (seen.has(name)) return;
-        seen.add(name);
-        ordered.push(name);
-      });
-    }
-    state.cards.forEach((card) => {
-      if (!card.category || seen.has(card.category)) return;
-      seen.add(card.category);
-      ordered.push(card.category);
-    });
-    return ordered;
   }
 
   function ensureSession() {
@@ -408,41 +392,26 @@
       renderMessage("That's the set.", "Nice and short. More will be here when you want them.", more);
       return;
     }
-    if (extra.queue.length && productApi.shouldOfferPro(state.product)) {
+    if (extra.queue.length && !productApi.isPro(state.product)) {
       renderMessage(
-        "That's a full sitting.",
-        "Another handful is there if you want it. Today's set was enough.",
+        "That's today's set.",
+        "Eight cards is a full sitting. Another topic today is optional.",
         proButton("See Pro")
       );
       return;
     }
-    if (!state.product.usage.finishedDecode) {
-      const songs = element("button", "btn-primary theory-cards-more", "Decode a song");
-      songs.type = "button";
-      songs.dataset.action = "songs";
-      renderMessage("That's the set.", "A song is the other half of this sitting. Same chords, one chart.", songs);
-      return;
-    }
-    renderMessage("That's the set.", "Nothing else is waiting in this category today.");
+    renderMessage("That's today's set.", "The next cards will be here tomorrow.");
   }
 
   function renderLimit() {
-    const back = element("button", "theory-cards-text-btn", "Back to today's category");
+    const back = element("button", "theory-cards-text-btn", "Back to today's topic");
     back.type = "button";
     back.dataset.action = "resume-category";
-    if (!productApi.shouldOfferPro(state.product)) {
-      renderMessage(
-        "Today's set is the one that matches what you picked.",
-        "Other categories are still there tomorrow.",
-        back
-      );
-      return;
-    }
     const wrap = element("div", "theory-cards-actions");
     wrap.append(proButton("See Pro"), back);
     renderMessage(
       "Today's set is already open.",
-      "Another category today is a Pro extra. Tomorrow's set is still free.",
+      "Another topic today is a Pro extra. Tomorrow's set is still free.",
       wrap
     );
   }
@@ -466,6 +435,19 @@
     } else {
       parent.appendChild(element("p", "theory-card-caption", "No audio on this card."));
     }
+    const example = model.heardExample(card);
+    if (example) {
+      const heard = element("p", "theory-heard");
+      heard.appendChild(document.createTextNode(example.line));
+      if (example.audio) {
+        const sample = element("button", "theory-cards-text-btn", "Play");
+        sample.type = "button";
+        sample.dataset.action = "play-heard";
+        sample.setAttribute("aria-label", example.line);
+        heard.appendChild(sample);
+      }
+      parent.appendChild(heard);
+    }
     paintPlayButton();
   }
 
@@ -484,7 +466,8 @@
     const kicker = element("span", "theory-card-kicker");
     const chip = element("span", state.srs.records[card.id] ? "theory-card-chip" : "theory-card-chip is-new");
     chip.textContent = state.srs.records[card.id] ? "Review" : "New";
-    kicker.append(chip, document.createTextNode(card.category));
+    const topic = model.topicOf(card);
+    kicker.append(chip, document.createTextNode(topic ? topic.title : card.category));
     flip.appendChild(kicker);
 
     const body = element("span", "theory-card-body");
@@ -546,13 +529,13 @@
     stage.replaceChildren();
     const block = element("div", "theory-cards-done theory-onboard");
     block.appendChild(element("p", "eyebrow", "About a minute"));
-    block.appendChild(element("h3", "", state.onboardStep === 1 ? "Where are you with the piano?" : "What should the cards serve?"));
+    block.appendChild(element("h3", "", state.onboardStep === 1 ? "Where are you with the piano?" : "Where should today's cards start?"));
     block.appendChild(element(
       "p",
       "",
       state.onboardStep === 1
         ? "Pick the closest fit. You can study either way."
-        : "Today is 8 cards. Short on purpose."
+        : "Eight cards. The topic you pick comes first."
     ));
     const group = element("div", "theory-choice-grid");
     group.setAttribute("role", "group");
@@ -563,7 +546,7 @@
       group.appendChild(choiceButton(state.onboardStep === 1 ? "level" : "goal", value, copy[0], copy[1], selected === value));
     });
     block.appendChild(group);
-    const next = element("button", "btn-primary theory-cards-more", state.onboardStep === 1 ? "Continue" : "Hear a song");
+    const next = element("button", "btn-primary theory-cards-more", state.onboardStep === 1 ? "Continue" : "Start today's cards");
     next.type = "button";
     next.dataset.action = "onboard-next";
     next.disabled = state.onboardStep === 1 ? !state.onboardLevel : !state.onboardGoal;
@@ -575,11 +558,11 @@
     updateHeader(`${state.songs.length} songs`, 0, 0);
     stage.replaceChildren();
     const block = element("div", "theory-song-list");
-    block.appendChild(element("h3", "", "Decode a song"));
+    block.appendChild(element("h3", "", "Theory in real music"));
     block.appendChild(element(
       "p",
       "theory-card-why",
-      "Chord patterns, and one public-domain hymn. No lyrics. What you hear is what you can carry to the next piece."
+      "Optional, after the cards. A few chord patterns you can hear. No lyrics."
     ));
     if (!state.songsLoaded) {
       block.appendChild(element("p", "", "Loading the starter songs. You can paste chords now."));
@@ -590,15 +573,15 @@
     paste.className = "theory-paste";
     paste.dataset.action = "paste-chords";
     const chartLabel = element("label", "theory-cards-filter");
-    chartLabel.appendChild(element("span", "", "Song name or chords"));
+    chartLabel.appendChild(element("span", "", "Chord chart"));
     const chartInput = document.createElement("textarea");
     chartInput.id = "theoryCardsChart";
     chartInput.rows = 2;
-    chartInput.placeholder = "C G Am F   or   Amazing Grace";
+    chartInput.placeholder = "C G Am F";
     chartInput.setAttribute("aria-label", "Song name or chord chart");
     chartLabel.appendChild(chartInput);
     paste.appendChild(chartLabel);
-    const pasteBtn = element("button", "btn-primary theory-cards-more", "Decode");
+    const pasteBtn = element("button", "btn-primary theory-cards-more", "Hear the chords");
     pasteBtn.type = "submit";
     paste.appendChild(pasteBtn);
     if (state.pasteNote) paste.appendChild(element("p", "theory-card-caption", state.pasteNote));
@@ -716,7 +699,7 @@
     block.appendChild(element(
       "p",
       "",
-      "Unlimited sets and song decodes. " + productApi.PRICE_MONTHLY + " a month, " + productApi.PRICE_YEARLY + " a year, or " + productApi.PRICE_LIFETIME + " once for the first " + productApi.FOUNDING_CAP + ". No trial."
+      "Unlimited daily sets. " + productApi.PRICE_MONTHLY + " a month, " + productApi.PRICE_YEARLY + " a year, or " + productApi.PRICE_LIFETIME + " once for the first " + productApi.FOUNDING_CAP + ". No trial."
     ));
     const plans = element("div", "theory-plan-grid");
     plans.appendChild(planCard("monthly", productApi.PRICE_MONTHLY, "per month", "Billed monthly"));
@@ -792,7 +775,8 @@
     if (!tabsEl) return;
     const onboard = !state.product.profile;
     tabsEl.hidden = onboard;
-    if (filterEl) filterEl.hidden = onboard || state.view !== "today" || showWelcome();
+    if (filterEl) filterEl.hidden = onboard || state.view !== "today";
+    if (pathEl && (onboard || state.view !== "today")) pathEl.hidden = true;
     tabsEl.querySelectorAll("[data-tab]").forEach((tab) => {
       const on = tab.dataset.tab === state.view || (state.view === "decode" && tab.dataset.tab === "songs");
       tab.classList.toggle("is-selected", on);
@@ -823,10 +807,6 @@
       renderDecode();
       return;
     }
-    if (showWelcome()) {
-      renderListen();
-      return;
-    }
     if (!state.loaded) {
       updateHeader("Loading", 0, 0);
       renderMessage("Loading today’s cards.", "One moment.");
@@ -838,6 +818,7 @@
       return;
     }
     const opened = ensureSession();
+    paintPath(true);
     if (opened.blocked) {
       updateHeader("Today", 0, 0);
       renderLimit();
@@ -931,53 +912,38 @@
     writeProduct();
     state.view = "today";
     state.focusCard = true;
-    playWelcome();
     render();
   }
 
-  function showWelcome() {
-    return Boolean(
-      state.product.profile
-      && !state.product.usage.heardWelcome
-      && Object.keys(state.srs.records).length === 0
-      && !state.skippedWelcome
-      && state.view === "today"
-    );
-  }
-
-  function playWelcome() {
-    void playCard({ category: "Song", audio: model.WELCOME_AUDIO });
-  }
-
-  function renderListen() {
-    updateHeader("Hear this", 0, 1);
-    stage.replaceChildren();
-    const block = element("div", "theory-cards-done");
-    block.appendChild(element("p", "eyebrow", "Five minutes"));
-    block.appendChild(element("h3", "", "Hear this first."));
-    block.appendChild(element("p", "", "I – V – vi – IV. A lot of songs you already love sit on these four chords."));
-    const play = element("button", "btn-primary theory-card-play", state.playing ? "Playing…" : "Play");
-    play.type = "button";
-    play.dataset.action = "play-welcome";
-    play.setAttribute("aria-label", "Play the four-chord loop");
-    const why = element("button", "theory-cards-text-btn", "Here's why it works");
-    why.type = "button";
-    why.dataset.action = "welcome-why";
-    block.append(play, why);
-    stage.appendChild(block);
-  }
-
-  function onWelcomeWhy() {
-    state.product = productApi.markWelcome(state.product);
-    writeProduct();
-    stop();
-    if (!state.songById.has("four-chord-loop")) {
-      state.view = "songs";
-      state.pasteNote = "The starter songs are still loading. Paste chords if you already have a chart.";
-      render();
+  function paintPath(show) {
+    if (!pathEl) return;
+    if (!show || !state.cards.length) {
+      pathEl.hidden = true;
+      pathEl.replaceChildren();
       return;
     }
-    openSong("four-chord-loop");
+    const rows = model.topicMastery(state.cards, state.srs.records);
+    const focus = model.focusTopic(state.product.profile && state.product.profile.goal);
+    pathEl.hidden = false;
+    pathEl.replaceChildren();
+    const current = rows.find((row) => row.id === focus.id) || rows[0];
+    pathEl.appendChild(element(
+      "p",
+      "theory-path-label",
+      current ? "Level " + current.level + " · " + current.title + " · " + current.known + " of " + current.total + " known" : ""
+    ));
+    const meters = element("div", "theory-path-meters");
+    meters.setAttribute("role", "img");
+    meters.setAttribute("aria-label", "Mastery by topic");
+    rows.forEach((row) => {
+      const meter = element("span", row.id === focus.id ? "theory-path-meter is-current" : "theory-path-meter");
+      meter.title = row.title + ": " + row.known + " of " + row.total;
+      const fill = element("span", "theory-path-fill");
+      fill.style.width = (row.total ? Math.round((row.known / row.total) * 100) : 0) + "%";
+      meter.appendChild(fill);
+      meters.appendChild(meter);
+    });
+    pathEl.appendChild(meters);
   }
 
   function onPaste(form) {
@@ -994,7 +960,7 @@
       openSong(parsed.song.id);
       return;
     }
-    state.pasteNote = "Paste at least two chords, or a song name from the list. Lyrics are left out.";
+    state.pasteNote = "Paste at least two chords, or a pattern name from the list. Lyrics are left out.";
     render();
   }
 
@@ -1186,7 +1152,7 @@
     tabsEl.setAttribute("aria-label", "Theory Cards");
     [
       ["today", "Today"],
-      ["songs", "Songs"],
+      ["songs", "In music"],
       ["upgrade", "Pro"]
     ].forEach(([id, label]) => {
       const tab = element("button", "theory-cards-tab", label);
@@ -1194,18 +1160,23 @@
       tab.dataset.tab = id;
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-selected", "false");
+      if (id === "songs") tab.setAttribute("aria-label", "Theory in real music");
       tabsEl.appendChild(tab);
     });
     layout.appendChild(tabsEl);
 
     filterEl = element("label", "theory-cards-filter");
-    filterEl.appendChild(element("span", "", "Category"));
+    filterEl.appendChild(element("span", "", "Topic"));
     categoryEl = document.createElement("select");
     categoryEl.id = "theoryCardsCategory";
-    categoryEl.setAttribute("aria-label", "Category");
+    categoryEl.setAttribute("aria-label", "Topic");
     categoryEl.addEventListener("change", onCategoryChange);
     filterEl.appendChild(categoryEl);
     layout.appendChild(filterEl);
+
+    pathEl = element("div", "theory-path");
+    pathEl.hidden = true;
+    layout.appendChild(pathEl);
 
     stage = element("div", "theory-cards-stage");
     layout.appendChild(stage);
@@ -1228,11 +1199,6 @@
       if (tab && panel.contains(tab)) {
         stop();
         state.face = "front";
-        if (tab.dataset.tab === "today" && showWelcome()) {
-          state.skippedWelcome = true;
-          state.product = productApi.markWelcome(state.product);
-          writeProduct();
-        }
         state.view = tab.dataset.tab;
         render();
         return;
@@ -1240,9 +1206,11 @@
       const action = event.target.closest("[data-action]");
       if (!action || !panel.contains(action)) return;
       const name = action.dataset.action;
-      if (name === "play-welcome") playWelcome();
-      else if (name === "welcome-why") onWelcomeWhy();
-      else if (name === "play") {
+      if (name === "play-heard") {
+        const card = currentCard(ensureSession().session);
+        const example = card && model.heardExample(card);
+        if (example && example.audio) void playCard({ category: "Song", audio: example.audio });
+      } else if (name === "play") {
         const song = state.view === "decode" ? currentSong() : null;
         const card = song ? song.cards[state.decodeIndex] : currentCard(ensureSession().session);
         void playCard(card);
@@ -1304,20 +1272,29 @@
 
   function fillCategories() {
     if (!categoryEl) return;
-    const names = categories();
-    if (state.srs.category !== "all" && !names.includes(state.srs.category)) state.srs.category = "all";
+    const topics = model.TOPICS || [];
+    const values = new Set(["all"]);
     categoryEl.replaceChildren();
     const all = document.createElement("option");
     all.value = "all";
-    all.textContent = "All categories";
+    all.textContent = "All topics";
     categoryEl.appendChild(all);
-    names.forEach((name) => {
+    topics.forEach((topic) => {
       const option = document.createElement("option");
-      option.value = name;
-      option.textContent = name;
+      option.value = "topic:" + topic.id;
+      option.textContent = topic.level + ". " + topic.title;
+      values.add(option.value);
       categoryEl.appendChild(option);
     });
-    categoryEl.value = names.includes(state.srs.category) || state.srs.category === "all" ? state.srs.category : "all";
+    if (state.srs.category && state.srs.category !== "all" && !values.has(state.srs.category)) {
+      const extra = document.createElement("option");
+      extra.value = state.srs.category;
+      extra.textContent = state.srs.category;
+      categoryEl.appendChild(extra);
+      values.add(state.srs.category);
+    }
+    if (!values.has(state.srs.category)) state.srs.category = "all";
+    categoryEl.value = state.srs.category || "all";
   }
 
   async function loadDeck() {

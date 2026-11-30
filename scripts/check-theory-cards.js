@@ -287,10 +287,50 @@ const withWords = product.parseChordChart("C G Am F amazing grace how sweet", so
 assert(withWords.type === "chart" && withWords.song.title === "Your chords", "extra words are not stored as a title");
 assert(JSON.stringify(withWords.song).indexOf("sweet") === -1, "lyric words are dropped");
 
-assert(!product.shouldOfferPro(product.emptyProduct()), "the Pro wall waits for a set and a decode");
-const finishedIntro = product.markFinishedDecode(product.markFinishedSet(product.emptyProduct()));
-assert(product.shouldOfferPro(finishedIntro), "the Pro wall opens after both");
-assert(!product.shouldOfferPro(product.unlockDev(finishedIntro)), "Pro does not see the wall");
+assert(!product.shouldOfferPro(product.emptyProduct()), "the Pro wall waits until a daily set is finished");
+const finishedSet = product.markFinishedSet(product.emptyProduct());
+assert(product.shouldOfferPro(finishedSet), "the Pro wall opens after the free set");
+assert(!product.shouldOfferPro(product.unlockDev(finishedSet)), "Pro does not see the wall");
+
+const intervalStart = model.starterQueue({
+  cards,
+  profile: { level: "beginner", goal: "intervals" },
+  sessionSize: 8
+});
+assert(intervalStart.queue[0].indexOf("int-") === 0, `intervals start on ${intervalStart.queue[0]}`);
+assert(intervalStart.queue.indexOf("key-a0") === -1, "intervals skip A0");
+
+const triadStart = model.starterQueue({
+  cards,
+  profile: { level: "beginner", goal: "triads" },
+  sessionSize: 8
+});
+assert(triadStart.queue[0] === "chord-major" && triadStart.queue[1] === "chord-minor", "triads open by hearing major, then minor");
+
+const scaleRank = model.buildQueue({
+  cards: [byId["chord-major"], byId["scale-major"]],
+  records: {},
+  category: "all",
+  today,
+  sessionSize: 2,
+  profile: { level: "beginner", goal: "scales" }
+});
+assert(scaleRank.queue[0] === "scale-major", "a scales goal studies scales before triads");
+
+const mastery = model.topicMastery(cards, { "chord-major": { repetitions: 1 } });
+const triadsTopic = mastery.find((topic) => topic.id === "triads");
+assert(triadsTopic && triadsTopic.level === 2 && triadsTopic.known === 1 && triadsTopic.total === 17, "triad mastery counts known cards");
+const heard = model.heardExample(byId["chord-major"]);
+assert(heard && heard.line.indexOf("I–V–vi–IV") !== -1 && heard.audio, "a triad can point at one real-music example");
+const topicOnly = model.buildQueue({
+  cards,
+  records: {},
+  category: "topic:keys",
+  today,
+  sessionSize: 4,
+  profile: { level: "beginner", goal: "keys" }
+});
+assert(topicOnly.queue.every((id) => byId[id].category === "Key Signatures" || byId[id].category === "Circle of Fifths"), "a topic deck stays inside that topic");
 assert(product.checkoutPlan("lifetime").mode === "payment", "lifetime checkout is a one-time payment");
 assert(product.checkoutPlan("monthly").mode === "subscription" && product.checkoutPlan("yearly").mode === "subscription", "month and year stay subscriptions");
 
