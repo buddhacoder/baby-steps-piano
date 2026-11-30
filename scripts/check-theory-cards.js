@@ -213,6 +213,93 @@ assert(product.checkoutConfigured("", "", "").reason === "missing", "blank Strip
 assert(product.checkoutConfigured("sk_live_abc", "price_m", "price_y").reason === "live-key-refused", "live keys are refused");
 assert(product.checkoutConfigured("sk_test_abc", "price_m", "price_y").ok, "test keys can check out");
 assert(!product.checkoutConfigured("sk_test_your_key", "price_m", "price_y").ok, "placeholder test keys stay off");
+
+const songsBeginner = model.starterQueue({
+  cards,
+  profile: { level: "beginner", goal: "songs" },
+  sessionSize: 8
+});
+assert(!songsBeginner.queue.includes("key-a0"), "songs starter skips A0");
+assert(songsBeginner.queue.includes("chord-major"), "songs starter includes a triad");
+assert(songsBeginner.queue.some((id) => id.startsWith("prog-")), "songs starter includes a progression");
+songsBeginner.queue.forEach((id) => {
+  const audio = byId[id].audio;
+  if (audio && Array.isArray(audio.midi)) {
+    audio.midi.forEach((midi) => assert(midi >= 48, `${id} starter midi ${midi}`));
+  }
+});
+
+const readingStart = model.starterQueue({
+  cards,
+  profile: { level: "beginner", goal: "reading" },
+  sessionSize: 8
+});
+assert(readingStart.queue[0] === "key-c4", "reading starts at middle C");
+readingStart.queue.filter((id) => id.startsWith("key-")).forEach((id) => {
+  assert(["key-c4", "key-d4", "key-e4", "key-f4", "key-g4"].includes(id), `${id} is outside the middle-C set`);
+});
+
+const returningStart = model.starterQueue({
+  cards,
+  profile: { level: "returning", goal: "chords" },
+  sessionSize: 8
+});
+assert(!returningStart.queue.includes("key-a0") && !returningStart.queue.includes("chord-major"), "returning skips absolute basics");
+
+const ranked = model.buildQueue({
+  cards: [byId["key-a0"], byId["chord-major"]],
+  records: {},
+  category: "all",
+  today,
+  sessionSize: 2,
+  profile: { level: "beginner", goal: "songs" }
+});
+assert(ranked.queue[0] === "chord-major" && ranked.queue[1] === "key-a0", "extreme keyboard cards wait");
+
+function chartNotesInWindow(song) {
+  song.cards.forEach((card) => {
+    if (!card.audio) return;
+    const spec = model.expandCardAudio(card.audio);
+    spec.events.forEach((event) => {
+      event.midi.forEach((midi) => assert(midi >= 48 && midi <= 84, `${song.id} midi ${midi}`));
+    });
+  });
+}
+
+const four = product.parseChordChart("C G Am F", songs.songs);
+assert(four.type === "chart" && four.song.key.indexOf("C") === 0, "C G Am F is in C");
+assert(four.song.pattern === "I – V – vi – IV", `numerals ${four.song.pattern}`);
+chartNotesInWindow(four.song);
+
+const jazz = product.parseChordChart("Dm7 G7 Cmaj7", songs.songs);
+assert(jazz.type === "chart" && jazz.song.key.indexOf("C") === 0, "Dm7 G7 Cmaj7 is in C");
+assert(jazz.song.pattern === "ii7 – V7 – I7", `two-five ${jazz.song.pattern}`);
+chartNotesInWindow(jazz.song);
+
+const inG = product.parseChordChart("Key of G: G D Em C", songs.songs);
+assert(inG.song.key.indexOf("G") === 0, "optional key is kept");
+assert(inG.song.pattern === "I – V – vi – IV", `G numerals ${inG.song.pattern}`);
+
+const named = product.parseChordChart("Amazing Grace", songs.songs);
+assert(named.type === "song" && named.song.id === "amazing-grace-chords", "a name searches the built-in list");
+
+const withWords = product.parseChordChart("C G Am F amazing grace how sweet", songs.songs);
+assert(withWords.type === "chart" && withWords.song.title === "Your chords", "extra words are not stored as a title");
+assert(JSON.stringify(withWords.song).indexOf("sweet") === -1, "lyric words are dropped");
+
+assert(!product.shouldOfferPro(product.emptyProduct()), "the Pro wall waits for a set and a decode");
+const finishedIntro = product.markFinishedDecode(product.markFinishedSet(product.emptyProduct()));
+assert(product.shouldOfferPro(finishedIntro), "the Pro wall opens after both");
+assert(!product.shouldOfferPro(product.unlockDev(finishedIntro)), "Pro does not see the wall");
+assert(product.checkoutPlan("lifetime").mode === "payment", "lifetime checkout is a one-time payment");
+assert(product.checkoutPlan("monthly").mode === "subscription" && product.checkoutPlan("yearly").mode === "subscription", "month and year stay subscriptions");
+
+const folded = model.fitMidiRange([21]);
+assert(folded.length === 1 && folded[0] >= 48 && folded[0] <= 84, "a low note can be moved into the window");
+assert(model.fitMidiRange([67, 71, 74]).join(",") === "67,71,74", "in-range chords stay put");
+model.WELCOME_AUDIO.events.forEach((event) => {
+  event.midi.forEach((midi) => assert(midi >= 48 && midi <= 84, `welcome midi ${midi}`));
+});
 const roundTrip = product.normalizeProduct(JSON.parse(JSON.stringify(claimed)));
 assert(roundTrip.usage.sessionCategory === "all", "product usage survives a reload");
 

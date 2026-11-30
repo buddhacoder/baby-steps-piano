@@ -235,9 +235,9 @@ Theory Cards is a mode inside the lab, plus a public page at `landing.html` (`/w
 Pitch: "Theory Cards decodes the songs you love, one 5-minute card at a time, so what you learn carries to the next piece."
 
 ### Files
-- `theory-cards.js` — mode UI, onboarding, song decode, upgrade
-- `theory-cards-model.js` — deck audio expansion and SM-2
-- `theory-cards-product.js` — free/Pro rules, email check, Stripe test-key check
+- `theory-cards.js` — mode UI, onboarding, welcome loop, paste-chord decode, upgrade
+- `theory-cards-model.js` — deck audio expansion, SM-2, goal ranking, starter queue, MIDI fit
+- `theory-cards-product.js` — free/Pro rules, offline chord charts, email check, Stripe test-key check
 - `data/theory-cards.json` — 350-card deck, unchanged
 - `data/song-decodes.json` — starter songs (chord patterns and one public-domain hymn, no lyrics)
 - `landing.html`, `landing.css`
@@ -251,15 +251,21 @@ Pitch: "Theory Cards decodes the songs you love, one 5-minute card at a time, so
 
 ### Plan
 - Free: one 8-card set a day (the day is claimed on the first grade), 3 song decodes a month. Reopening a song does not cost another decode.
-- Pro: unlimited sets, categories, and decodes. $4.99/month or $39/year. No trial.
-- Checkout runs only with `sk_test_` plus both price ids. A live secret is refused. Missing keys show the waitlist.
+- The first set comes from the onboarding level and goal (`starterQueue`). Songs and chords start on triads and I–V–vi–IV. Reading starts on middle-C notes and intervals. Returning and intermediate skip the absolute basics. Extreme-range keyboard cards (below C3 or above C6) are ranked last. A brand-new user is not queued at A0.
+- After onboarding, the first screen plays I–V–vi–IV, then the four-chord decode, then the quiz. The Pro wall waits until that set and one decode are both finished.
+- Pro: unlimited sets, categories, and decodes. $4.99/month, $39/year, or $59 once (Founding lifetime, first 200, capped in Stripe). No trial.
+- Checkout runs only with `sk_test_` plus price ids. Month and year are Checkout `subscription`. Lifetime is Checkout `payment` and needs `STRIPE_PRICE_LIFETIME`. A live secret is refused. Missing keys show the waitlist.
 - Local testing: `?devPro=1` on localhost, or `THEORY_CARDS_DEV_PRO=1` to show "Unlock Pro on this device". Pro on a browser is not an account.
+- Static hosting with no `/api` still plays cards and decodes pasted chords in the browser. Waitlist and checkout say checkout is opening soon.
 
 ### Audio
-Song cards use the same audio spec as the deck and `scheduleMidiChordAt` on the audio clock. Do not schedule song audio with chained `setTimeout`.
+Song cards use the same audio spec as the deck and `scheduleMidiChordAt` on the audio clock. Do not schedule song audio with chained `setTimeout`. Chord, progression, welcome, and pasted playback are shifted into MIDI 48–84 so the on-screen keys light. “Find this key” cards stay at the written pitch and are delayed until later sessions.
+
+### Paste chords
+`parseChordChart` accepts a chord chart (`C G Am F`, `Dm7 G7 Cmaj7`, optional `Key of G:`) and builds decode cards in memory. A name with no chord symbols can match `data/song-decodes.json`. Lyrics and the raw paste are not stored.
 
 ### Endpoints
-- `POST /api/song-decode` — optional OpenAI blurb; always falls back to the song's written summary. No key required.
+- `POST /api/song-decode` — optional OpenAI blurb; always falls back to the written summary. A pasted chart may send `pattern`, `key`, and `summary` (already parsed, not the raw text). No key required. A missing API keeps the local summary.
 - `GET /api/billing/status`, `POST /api/billing/checkout`, `GET /api/billing/confirm`
 - `POST /api/waitlist`
 

@@ -57,7 +57,7 @@
 
     <section id="pricing">
       <h2>Pricing</h2>
-      <div class="grid two">
+      <div class="grid three">
         <article class="price">
           <h3>Free</h3>
           <strong>$0</strong>
@@ -66,8 +66,13 @@
         <article class="price featured">
           <h3>Pro</h3>
           <strong>$4.99<span style="font-size:1rem;font-weight:600"> / month</span></strong>
-          <p>Or $39 a year. Unlimited sets and decodes. No trial that turns into a charge.</p>
+          <p>Or $39 a year. Unlimited sets and decodes. No trial.</p>
           <p><a href="./index.html?mode=cards">See Pro in the lab</a></p>
+        </article>
+        <article class="price">
+          <h3>Founding lifetime</h3>
+          <strong>$59<span style="font-size:1rem;font-weight:600"> once</span></strong>
+          <p>First 200. Same Pro access, paid once. No trial.</p>
         </article>
       </div>
     </section>
@@ -88,7 +93,7 @@
       </details>
       <details>
         <summary>Can I cancel Pro?</summary>
-        <p>Yes, from the Stripe receipt. There is no free trial that becomes a subscription on its own.</p>
+        <p>Yes, from the Stripe receipt. There is no free trial. The $59 founding price is a one-time payment, not a subscription.</p>
       </details>
       <details>
         <summary>Whose songs are in Song Decode?</summary>
@@ -140,10 +145,17 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: email, source: "landing" })
           });
-          if (!response.ok) throw new Error("waitlist");
+          if (response.status === 400) {
+            note.textContent = "Enter an email address to join the list.";
+            return;
+          }
+          if (!response.ok) {
+            note.textContent = "Checkout is opening soon. Your email stays on this device.";
+            return;
+          }
           note.textContent = "You’re on the list.";
         } catch (err) {
-          note.textContent = "Saved on this device. The server list will pick it up when it is reachable.";
+          note.textContent = "Checkout is opening soon. Your email stays on this device.";
         }
       });
     })();

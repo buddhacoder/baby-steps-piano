@@ -7947,8 +7947,21 @@ body.feel-state-complete .today-practice-card {
 
 .theory-plan-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.theory-paste {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.theory-paste textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  font-size: 16px;
+  font-family: inherit;
+  line-height: 1.4;
 }
 
 .theory-waitlist {

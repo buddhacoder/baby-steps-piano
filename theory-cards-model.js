@@ -276,6 +276,84 @@
     };
   }
 
+  const KEYBOARD_LOW = 48;
+  const KEYBOARD_HIGH = 84;
+  const WELCOME_AUDIO = {
+    type: "progression",
+    bpm: 84,
+    description: "I, V, vi, IV",
+    events: [
+      { midi: [60, 64, 67], beats: 2, velocity: 96, gate: 0.9 },
+      { midi: [67, 71, 74], beats: 2, velocity: 96, gate: 0.9 },
+      { midi: [69, 72, 76], beats: 2, velocity: 90, gate: 0.9 },
+      { midi: [65, 69, 72], beats: 2, velocity: 96, gate: 0.9 }
+    ]
+  };
+
+  function fitMidiRange(notes, low, high) {
+    const floor = Number.isFinite(low) ? low : KEYBOARD_LOW;
+    const ceiling = Number.isFinite(high) ? high : KEYBOARD_HIGH;
+    let midi = cleanMidi(notes);
+    if (!midi.length) return midi;
+    let guard = 0;
+    while (Math.min.apply(null, midi) < floor && guard < 8) {
+      midi = midi.map((note) => note + 12);
+      guard += 1;
+    }
+    guard = 0;
+    while (Math.max.apply(null, midi) > ceiling && Math.min.apply(null, midi) - 12 >= floor && guard < 8) {
+      midi = midi.map((note) => note - 12);
+      guard += 1;
+    }
+    return midi;
+  }
+
+  function isExtremeKeyboard(card) {
+    if (!card || card.category !== "Keyboard" || !card.audio || !Array.isArray(card.audio.midi)) return false;
+    return card.audio.midi.some((midi) => midi < KEYBOARD_LOW || midi > KEYBOARD_HIGH);
+  }
+
+  function goalRank(card, profile) {
+    if (!profile) return 0;
+    if (isExtremeKeyboard(card)) return 100;
+    const category = card.category || "";
+    const returning = profile.level === "returning" || profile.level === "intermediate";
+    const midi = card.audio && Array.isArray(card.audio.midi) ? card.audio.midi[0] : null;
+    const nearMiddle = Number.isFinite(midi) && midi >= 60 && midi <= 72;
+    if (profile.goal === "reading") {
+      if (category === "Keyboard") return nearMiddle ? 0 : 2;
+      if (category === "Intervals") return 1;
+      if (category === "Notation") return returning ? 1 : 3;
+      return 4;
+    }
+    if (category === "Chords" || category === "Diatonic Chords" || category === "Progressions & Cadences") return 0;
+    if (category === "Harmony") return 1;
+    if (category === "Keyboard") return returning ? 9 : 6;
+    return 3;
+  }
+
+  function starterIds(profile) {
+    const returning = profile && (profile.level === "returning" || profile.level === "intermediate");
+    const goal = profile && profile.goal;
+    if (goal === "reading") {
+      return returning
+        ? ["key-c4", "key-e4", "key-g4", "int-major-3rd", "int-perfect-5th", "int-octave", "not-treble-clef", "not-key-signature"]
+        : ["key-c4", "key-d4", "key-e4", "key-f4", "key-g4", "int-major-2nd", "int-major-3rd", "int-perfect-5th"];
+    }
+    if (returning) {
+      return ["chord-dom7", "chord-maj7", "inv-first", "prog-ii-v-i", "prog-i-vi-iv-v", "cad-authentic", "dia-c-major-triads", "cad-half"];
+    }
+    return ["chord-major", "chord-minor", "dia-c-major-triads", "prog-i-iv-v", "prog-i-vi-iv-v", "prog-ii-v-i", "chord-dom7", "cad-authentic"];
+  }
+
+  function starterQueue(options) {
+    const cards = Array.isArray(options && options.cards) ? options.cards : [];
+    const known = new Set(cards.map((card) => card && card.id));
+    const sessionSize = Math.max(1, Math.round(Number(options && options.sessionSize) || SESSION_SIZE));
+    const queue = starterIds(options && options.profile).filter((id) => known.has(id)).slice(0, sessionSize);
+    return { queue, dueCount: 0, newCount: queue.length };
+  }
+
   function buildQueue(options) {
     const cards = Array.isArray(options && options.cards) ? options.cards : [];
     const records = (options && options.records) || {};
@@ -292,7 +370,7 @@
       if (category !== "all" && card.category !== category) return;
       const record = records[card.id];
       if (!record) {
-        fresh.push({ id: card.id, index });
+        fresh.push({ id: card.id, index, rank: goalRank(card, options && options.profile) });
         return;
       }
       if (typeof record.due === "string" && record.due <= today) {
@@ -300,7 +378,7 @@
       }
     });
     due.sort((a, b) => a.due.localeCompare(b.due) || a.index - b.index);
-    fresh.sort((a, b) => a.index - b.index);
+    fresh.sort((a, b) => a.rank - b.rank || a.index - b.index);
     const queue = due.slice(0, sessionSize).map((item) => item.id);
     const room = Math.max(0, sessionSize - queue.length);
     fresh.slice(0, room).forEach((item) => queue.push(item.id));
@@ -380,6 +458,9 @@
 
   return {
     STORAGE_KEY,
+    KEYBOARD_LOW,
+    KEYBOARD_HIGH,
+    WELCOME_AUDIO,
     SESSION_SIZE,
     MORE_SIZE,
     REQUEUE_LIMIT,
@@ -390,6 +471,9 @@
     expandCardAudio,
     gradeRecord,
     nextStreak,
+    fitMidiRange,
+    isExtremeKeyboard,
+    starterQueue,
     buildQueue,
     advanceSession,
     normalizeState
