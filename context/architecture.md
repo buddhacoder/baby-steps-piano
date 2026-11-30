@@ -16,6 +16,9 @@ Baby Steps is a mostly vanilla web app served by `server.js`. The frontend is pl
 ## Dependency Direction
 The browser loads `theory.js`, data scripts, external audio libraries, then `app.js`. Frontend code may call server endpoints, but server code must not depend on browser globals. New UI should be implemented with existing vanilla DOM patterns unless a project context update explicitly allows a new framework.
 
+## Isolated Image Evaluation (2026-11-01)
+The user-authorized Jev image test lives in `experiments/jev-image/`, outside the application runtime. It may use Node built-ins and the existing Playwright installation to generate original synthetic fixtures and evaluate document classification through the documented TypeSafe API. No app integration, private-image uploads, dependency additions, or changes to musical rendering/audio are part of this experiment. Synthetic results cannot establish performance on real learner uploads.
+
 ## Invariants
 - Keep the app runnable with `npm start` and browser access to `http://localhost:3000`.
 - Preserve existing mode switching and data-mode visibility behavior.

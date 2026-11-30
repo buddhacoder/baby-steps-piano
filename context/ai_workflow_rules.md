@@ -11,3 +11,6 @@ Work in one visible user-facing slice at a time. The current micro-unit is Miles
 
 ## Required Verification
 Run `npm run check`. For Milestone 4 changes, verify the app in a browser at `http://localhost:3000` or an equivalent local port. Required smoke coverage: signed-out localStorage fallback, Google sign-in/sign-out when credentials are configured, first sign-in migration, lesson stack after refresh, profile/badge rendering, and second-browser/device cloud restore when a Supabase project is available.
+
+## Authorized Side Experiment (2026-11-01)
+Prepare and run an isolated Jev image-classification smoke test in `experiments/jev-image/` with at most 50 original synthetic images. Use only the server-side `TYPESAFE_API_KEY` environment variable; never edit `.env`, print credentials, purchase credits, or upload private images. Live requests require an explicit runner flag and are capped with no automatic retries. Compare image-quality checks and a manual-selection workflow honestly; do not invent human accuracy or timing measurements. Run experiment unit tests, inspect the generated contact sheet, and run `npm run check`. Record missing credentials and unperformed live tests as blocked, leaving Milestone 4 unchanged.

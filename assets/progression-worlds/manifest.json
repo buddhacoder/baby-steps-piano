@@ -1,0 +1,33 @@
+{
+  "pack": "Baby Steps Progression Worlds proof",
+  "model": "mrt2_base",
+  "key": "C",
+  "progression": "I-V-vi-IV",
+  "bpm": 80,
+  "beatsPerChord": 2,
+  "bars": 2,
+  "durationSeconds": 6,
+  "sourceProofFolder": "/Users/macstudiodaddy/Documents/Magenta/mrt2-baby-steps-proof",
+  "loops": [
+    {
+      "id": "world-gospel",
+      "label": "Gospel Trio",
+      "file": "c-i-v-vi-iv-gospel-trio-mrt2_base-80bpm-2bar-loop-fade.wav"
+    },
+    {
+      "id": "world-lofi",
+      "label": "Lofi Rhodes",
+      "file": "c-i-v-vi-iv-lofi-rhodes-mrt2_base-80bpm-2bar-loop-fade.wav"
+    },
+    {
+      "id": "world-bossa",
+      "label": "Soft Bossa",
+      "file": "c-i-v-vi-iv-bossa-soft-mrt2_base-80bpm-2bar-loop-fade.wav"
+    }
+  ],
+  "notes": [
+    "Generated locally with Magenta RealTime 2 on Apple Silicon.",
+    "Loop-fade files are intended for first-pass HTML audio looping and match the app's two-beats-per-chord progression pulse.",
+    "Raw files remain in the proof folder for future Web Audio crossfade work."
+  ]
+}

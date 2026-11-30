@@ -1,0 +1,245 @@
+{
+  "status": "offline_only",
+  "blocker": null,
+  "startedAt": "2026-11-01T07:26:28.092Z",
+  "modelRequested": "jev-1.14.0",
+  "configHash": "deed5c139d0a9b35cf49cff1cc8cc76941704340aff5e2045945c0a7473d5611",
+  "manifestHash": "fd852518218fa8d6f50fc6523760fbb40309c288e30b3adc3ce935f5a0114759",
+  "dataset": "synthetic_smoke_only",
+  "threshold": 0.85,
+  "metrics": {
+    "planned": 50,
+    "attempted": 0,
+    "valid": 0,
+    "errors": 0,
+    "complete": false,
+    "classificationCorrect": null,
+    "classificationDenominator": 0,
+    "automaticRoutes": null,
+    "incorrectAutomaticRoutes": null,
+    "manualFallbacks": null,
+    "unnecessaryRetakes": null,
+    "missedRetakes": null,
+    "p50Ms": null,
+    "p95Ms": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "estimatedCostUsd": null,
+    "confusion": {}
+  },
+  "rows": [],
+  "baseline": {
+    "automaticClassification": 0,
+    "retakes": 5,
+    "unnecessaryRetakes": 0,
+    "missedRetakes": 0,
+    "manualSelections": 45,
+    "rows": [
+      {
+        "id": "case-01",
+        "action": "manual"
+      },
+      {
+        "id": "case-02",
+        "action": "manual"
+      },
+      {
+        "id": "case-03",
+        "action": "manual"
+      },
+      {
+        "id": "case-04",
+        "action": "manual"
+      },
+      {
+        "id": "case-05",
+        "action": "manual"
+      },
+      {
+        "id": "case-06",
+        "action": "manual"
+      },
+      {
+        "id": "case-07",
+        "action": "manual"
+      },
+      {
+        "id": "case-08",
+        "action": "manual"
+      },
+      {
+        "id": "case-09",
+        "action": "manual"
+      },
+      {
+        "id": "case-10",
+        "action": "manual"
+      },
+      {
+        "id": "case-11",
+        "action": "manual"
+      },
+      {
+        "id": "case-12",
+        "action": "manual"
+      },
+      {
+        "id": "case-13",
+        "action": "manual"
+      },
+      {
+        "id": "case-14",
+        "action": "manual"
+      },
+      {
+        "id": "case-15",
+        "action": "manual"
+      },
+      {
+        "id": "case-16",
+        "action": "manual"
+      },
+      {
+        "id": "case-17",
+        "action": "manual"
+      },
+      {
+        "id": "case-18",
+        "action": "manual"
+      },
+      {
+        "id": "case-19",
+        "action": "manual"
+      },
+      {
+        "id": "case-20",
+        "action": "manual"
+      },
+      {
+        "id": "case-21",
+        "action": "manual"
+      },
+      {
+        "id": "case-22",
+        "action": "manual"
+      },
+      {
+        "id": "case-23",
+        "action": "manual"
+      },
+      {
+        "id": "case-24",
+        "action": "manual"
+      },
+      {
+        "id": "case-25",
+        "action": "manual"
+      },
+      {
+        "id": "case-26",
+        "action": "manual"
+      },
+      {
+        "id": "case-27",
+        "action": "manual"
+      },
+      {
+        "id": "case-28",
+        "action": "manual"
+      },
+      {
+        "id": "case-29",
+        "action": "manual"
+      },
+      {
+        "id": "case-30",
+        "action": "manual"
+      },
+      {
+        "id": "case-31",
+        "action": "manual"
+      },
+      {
+        "id": "case-32",
+        "action": "manual"
+      },
+      {
+        "id": "case-33",
+        "action": "manual"
+      },
+      {
+        "id": "case-34",
+        "action": "manual"
+      },
+      {
+        "id": "case-35",
+        "action": "manual"
+      },
+      {
+        "id": "case-36",
+        "action": "manual"
+      },
+      {
+        "id": "case-37",
+        "action": "manual"
+      },
+      {
+        "id": "case-38",
+        "action": "manual"
+      },
+      {
+        "id": "case-39",
+        "action": "manual"
+      },
+      {
+        "id": "case-40",
+        "action": "manual"
+      },
+      {
+        "id": "case-41",
+        "action": "manual"
+      },
+      {
+        "id": "case-42",
+        "action": "manual"
+      },
+      {
+        "id": "case-43",
+        "action": "manual"
+      },
+      {
+        "id": "case-44",
+        "action": "manual"
+      },
+      {
+        "id": "case-45",
+        "action": "manual"
+      },
+      {
+        "id": "case-46",
+        "action": "retake"
+      },
+      {
+        "id": "case-47",
+        "action": "retake"
+      },
+      {
+        "id": "case-48",
+        "action": "retake"
+      },
+      {
+        "id": "case-49",
+        "action": "retake"
+      },
+      {
+        "id": "case-50",
+        "action": "retake"
+      }
+    ]
+  },
+  "manualComparison": {
+    "tested": false,
+    "accuracy": null,
+    "latencyMs": null
+  }
+}

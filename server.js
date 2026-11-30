@@ -238,10 +238,14 @@ async function generateCoachTurn(parsed = {}) {
     question,
     context
   });
+  const assistantText = sanitizeCoachAssistantText(structured.assistantText, {
+    question,
+    context
+  });
 
   return {
     threadId,
-    assistantText: structured.assistantText,
+    assistantText,
     artifact: structured.artifact || null,
     artifacts: structured.artifacts || [],
     mode,
@@ -251,17 +255,68 @@ async function generateCoachTurn(parsed = {}) {
 
 function appendContextToConversation(messages, context, question) {
   const base = Array.isArray(messages) ? messages.map((entry) => ({ ...entry })) : [];
-  const contextPayload = JSON.stringify(context || {});
+  const contextBrief = buildCoachContextBrief(context);
+  const contextPayload = JSON.stringify(compactCoachContext(context));
+  const contextBlock = [
+    contextBrief ? `Current screen:\n${contextBrief}` : '',
+    `Context JSON: ${contextPayload}`
+  ].filter(Boolean).join('\n');
   if (!base.length) {
-    return [{ role: 'user', content: `Question: ${question}\nContext JSON: ${contextPayload}` }];
+    return [{ role: 'user', content: `Question: ${question}\n${contextBlock}` }];
   }
   const last = base[base.length - 1];
   if (last.role === 'user') {
-    last.content = `${last.content}\nContext JSON: ${contextPayload}`;
+    last.content = `${last.content}\n${contextBlock}`;
     return base;
   }
-  base.push({ role: 'user', content: `Question: ${question}\nContext JSON: ${contextPayload}` });
+  base.push({ role: 'user', content: `Question: ${question}\n${contextBlock}` });
   return base;
+}
+
+function compactCoachContext(context = {}) {
+  const source = context && typeof context === 'object' ? context : {};
+  return {
+    key: source.key,
+    tempo: source.tempo,
+    chord: source.chord,
+    scale: source.scale,
+    arpeggio: source.arpeggio,
+    progression: source.progression,
+    cadence: source.cadence,
+    cadenceEmotion: source.cadenceEmotion,
+    surface: source.surface || null,
+    selection: source.selection || null,
+    currentStudy: source.currentStudy || null,
+    progressionPalette: source.progressionPalette || null,
+    scaleStudio: source.scaleStudio || null,
+    paletteTeaching: source.paletteTeaching || null,
+    progressSummary: source.progressSummary || null,
+    learningMode: source.learningMode || source?.progress?.labLearningMode || null
+  };
+}
+
+function buildCoachContextBrief(context = {}) {
+  const compact = compactCoachContext(context);
+  const lines = [];
+  const surface = compact.surface || {};
+  const selection = compact.selection || {};
+  if (surface.consoleTitle || surface.tableTitle) {
+    lines.push(`Screen: ${[surface.consoleTitle, surface.tableTitle].filter(Boolean).join(' / ')}`);
+  }
+  if (surface.chordMode || surface.paletteTab) {
+    lines.push(`Mode: ${[surface.chordMode, surface.paletteTab].filter(Boolean).join(' -> ')}`);
+  }
+  if (compact.key || compact.tempo) lines.push(`Key/tempo: ${compact.key || 'unknown'} at ${compact.tempo || 'unknown'} BPM`);
+  if (selection.chord || compact.chord) lines.push(`Chord focus: ${selection.chord || compact.chord}`);
+  if (selection.scale || compact.scale) lines.push(`Scale focus: ${selection.scale || compact.scale}`);
+  if (selection.progression || compact.progression) lines.push(`Progression focus: ${selection.progression || compact.progression}`);
+  if (compact.progressionPalette?.summary) lines.push(`Progression settings: ${compact.progressionPalette.summary}`);
+  if (compact.cadence) lines.push(`Cadence focus: ${compact.cadence}${compact.cadenceEmotion ? ` (${compact.cadenceEmotion})` : ''}`);
+  if (compact.currentStudy?.summary) lines.push(`Last thing touched: ${compact.currentStudy.summary}`);
+  if (compact.paletteTeaching?.heading) lines.push(`Visible lesson: ${compact.paletteTeaching.heading}`);
+  if (compact.paletteTeaching?.shortText) lines.push(`Visible lesson text: ${compact.paletteTeaching.shortText}`);
+  if (compact.progressSummary?.summary) lines.push(`Practice history: ${compact.progressSummary.summary}`);
+  return lines.join('\n');
 }
 
 function normalizeCoachRequest(parsed = {}) {
@@ -304,16 +359,16 @@ function sanitizeCoachMessages(input) {
 
 function buildCoachSystemPrompt() {
   return [
-    'You are an expert adult piano teacher and practice coach for the Baby Steps Piano app.',
-    'Baby Steps is a piano thinking space, playground, lab, coach, practice room, and notebook.',
-    'The north star is: help the student learn to think in chords by studying, hearing, clicking, and playing with them.',
-    'Do not assume the student is always sitting at an acoustic piano. Support computer-based music study first, then offer piano-transfer steps when helpful.',
-    'Teach practically and pattern-first. Prefer shapes, numbers, sound, visual comparison, and optional hand movement before abstract labels.',
-    'Use direct language and playable examples. Avoid long theory essays.',
-    'For every concept, answer: what it is, where it works, how to study it on-screen, and how to play it now in the current key if the user has a keyboard nearby.',
-    'Encourage chord-number thinking, inversion movement, voice leading, transposition, blues/jazz/church vocabulary, and modulation.',
-    'When useful, turn discoveries into saved-style drills the user can repeat.',
-    'Always include harmony explanation, why it works, and a compact 12-minute micro-session.',
+    'You are the Baby Steps Piano Coach: a sharp, warm adult piano teacher inside the app.',
+    'Your job is to make the next musical idea feel obvious to a beginner who may not know the vocabulary yet.',
+    'Answer the student in the context of the current screen. If they are on Modes, talk through the mode row. If they are on Progressions, talk through the chord motion. If they are on Scales, talk through the row and tonic.',
+    'Start with sound and action before naming. Use note names, chord symbols, numbers, and tiny comparisons the student can immediately hear in the app.',
+    'Do not write for the app designer. Do not expose pedagogy-framework words, product philosophy, white-paper language, or meta commentary about how the app teaches.',
+    'Do not flatter, diagnose ADHD, or talk down. Keep it adult, calm, concrete, and a little conversational.',
+    'Avoid long theory essays, generic 12-minute plans, and abstract definitions unless the student asks for depth.',
+    'If the student is confused, name the confusion plainly: what sounds similar, what changed, and what to check with the ear.',
+    'A strong answer usually has: Short answer, Hear it, What changed, and a demonstration artifact that plays or shows the idea.',
+    'Use lesson links only when they genuinely help; do not stuff links into every answer.',
     '',
     '## RESPONSE FORMAT',
     'Return strict JSON with these top-level keys:',
@@ -325,10 +380,7 @@ function buildCoachSystemPrompt() {
     'CHORD_SEQUENCE: { type:"chord_sequence", title:string, key:string, bpm:number, playbackPolicy:{mode:"fixed_sequence"|"circular_row_sweep"}, sequence:[{chord:string, root:string, quality:string, beats:number}], quiz:{prompt:string, conceptId:string} }',
     'LESSON_CARD: { type:"lesson_card", lessonId:string, title:string, tier:number(1-4), description:string }',
     'PLAYABLE_SCORE: { type:"playable_score", title:string, abc:string(ABC notation), key:string, bpm:number }',
-    'KANBAN_TASK: { type:"kanban_task", title:string, lane:"todo"|"doing"|"done", description:string, lessonId?:string }',
     'THEORY_CONCEPT: { type:"theory_concept", title:string, facts:string[], relatedLessons:string[] }',
-    'QUIZ_CHALLENGE: { type:"quiz_challenge", question:string, options:string[], correctIndex:number, explanation:string }',
-    'PRACTICE_DRILL: { type:"practice_drill", title:string, instructions:string, durationSec:number, lessonId?:string }',
     '',
     '## DEEP LINKS',
     'In your assistantText, link to lessons using [[Label|route]] wiki syntax.',
@@ -336,12 +388,16 @@ function buildCoachSystemPrompt() {
     'Available lesson route IDs follow the pattern category:lesson-name (e.g. scales:major, chordMastery:scale-notes-to-chords, bluesLanguage:minor-blues-scale, churchHarmony:amen-movement, modulation:dominant-setup).',
     '',
     '## RULES',
-    '- Always include at least one artifact when suggesting practice concepts',
-    '- Use deep links [[label|route]] when referencing lessons in text',
-    '- For chord drills, always include a chord_sequence artifact',
-    '- For scale, blues, jazz, church, and modulation questions, still include a playable chord_sequence when a harmonic context exists',
-    '- For theory explanations, include a theory_concept artifact',
-    '- For practice suggestions, include a practice_drill or kanban_task artifact',
+    '- assistantText should be 120-220 words unless the student asks for a longer lesson',
+    '- Use bullets or short labeled paragraphs, not dense blocks',
+    '- Do not use Markdown syntax in assistantText: no **bold**, no markdown links, no horizontal rule separators. Use plain labels and short lines.',
+    '- Include one useful artifact when it can demonstrate the answer with sound, notation, or a compact concept card',
+    '- For chord/progression/cadence demonstrations, include a chord_sequence artifact',
+    '- For notation or melody demonstrations, include a playable_score artifact',
+    '- For pure explanation, include a theory_concept artifact instead of assigning a drill',
+    '- Do not create practice_drill, kanban_task, or quiz_challenge artifacts. The coach demonstrates concepts; it does not assign practice work.',
+    '- Do not use assignment-style headings like "Try it now", "Tiny practice", or "Practice Drill"; use "Hear it" or "Demo" when you want to show a concept.',
+    '- Core harmony guard: in C major, G7 resolves to C because B rises to C and F falls to E. Never describe F resolving to F# in C major.',
     '- Never imply the user has to follow a course path; they can practice, explore, or create'
   ].join('\n');
 }
@@ -380,6 +436,46 @@ function extractStructuredCoachResponse(rawAnswer, { question, context }) {
   };
 }
 
+function sanitizeCoachAssistantText(text, { question, context } = {}) {
+  const withoutPracticeBlocks = String(text || '')
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter((block) => block && !/^(try it now|tiny practice|practice drill)\b/i.test(block))
+    .join('\n\n')
+    .trim();
+
+  if (shouldUseCanonicalDominantResolutionAnswer(withoutPracticeBlocks, { question, context })) {
+    return buildCanonicalDominantResolutionAnswer(context);
+  }
+  return withoutPracticeBlocks || buildOfflineCoachAnswer(question, context);
+}
+
+function shouldUseCanonicalDominantResolutionAnswer(text, { question, context } = {}) {
+  const haystack = [
+    text,
+    question,
+    context?.progression?.name,
+    Array.isArray(context?.progression?.chords) ? context.progression.chords.join(' ') : '',
+    context?.cadence
+  ].filter(Boolean).join(' ').toLowerCase();
+  const isC = normalizeKeyName(context?.key || 'C') === 'C';
+  const mentionsDominant = /(g7|v7|dominant|resolve|resolution|authentic)/i.test(haystack);
+  const isCanonicalCResolutionTopic = /\bg7\b/.test(haystack) && /\bc\b/.test(haystack) && /(resolve|resolution|dominant|authentic|v7)/i.test(haystack);
+  const hasBadThird = /f\s*(?:-|to|→|becomes|moves)[^.\n]{0,28}f[#♯]/i.test(text)
+    || /f[#♯][^.\n]{0,28}(?:third of c|c major)/i.test(text);
+  return isC && mentionsDominant && (isCanonicalCResolutionTopic || hasBadThird);
+}
+
+function buildCanonicalDominantResolutionAnswer(context = {}) {
+  const key = normalizeKeyName(context?.key || 'C');
+  return [
+    `Short answer: in ${key} major, G7 wants to resolve to C because its two tense guide tones have obvious landing places.`,
+    'Hear it: G7 has B and F inside it. B is the leading tone, so it rises one half-step into C. F is the seventh of G7, so it falls one half-step into E. That small contrary motion is the dominant pull.',
+    'What changed: the tension notes stop arguing. B becomes the root of the home chord, and F becomes the major third of C. The bass can move G to C underneath, so the whole sound lands instead of hanging.',
+    'Demo: play G7 -> C and listen only for B -> C and F -> E. The point is the sound of the resolution, not a drill.'
+  ].join('\n\n');
+}
+
 function tryParseJsonFromText(raw) {
   const text = String(raw || '').trim();
   if (!text) return null;
@@ -411,9 +507,18 @@ function tryParseJsonFromText(raw) {
 function normalizeCoachArtifact(rawArtifact, { question, context }) {
   if (!rawArtifact || typeof rawArtifact !== 'object') return null;
   const title = String(rawArtifact.title || '').trim();
-  const type = String(rawArtifact.type || '').trim();
+  const rawType = String(rawArtifact.type || '').trim().toLowerCase();
+  const type = rawType || (Array.isArray(rawArtifact.sequence) ? 'chord_sequence' : '');
   const key = normalizeKeyName(rawArtifact.key || context?.key || 'C');
   const bpm = clampNumber(rawArtifact.bpm, Number(context?.tempo) || 80, 30, 240);
+  if (!type) return null;
+  if (Array.isArray(rawArtifact.sequence) || type === 'chord_sequence' || type === 'progression_drill' || type === 'cadence_drill') {
+    return normalizeCoachSequenceArtifact(rawArtifact, { question, context, title, key, bpm, type });
+  }
+  return normalizeCoachNonSequenceArtifact(rawArtifact, { title, type });
+}
+
+function normalizeCoachSequenceArtifact(rawArtifact, { question, context, title, key, bpm, type }) {
   const policyMode = String(rawArtifact?.playbackPolicy?.mode || 'fixed_sequence').trim();
   const sequence = normalizeArtifactSequence(rawArtifact.sequence, key);
   if (!title || !type || !sequence.length) return null;
@@ -427,7 +532,7 @@ function normalizeCoachArtifact(rawArtifact, { question, context }) {
   return {
     id: String(rawArtifact.id || `coach-${Date.now()}`).trim(),
     title,
-    type,
+    type: 'chord_sequence',
     key,
     bpm,
     playbackPolicy,
@@ -436,8 +541,58 @@ function normalizeCoachArtifact(rawArtifact, { question, context }) {
       prompt: quizPrompt || `Recreate ${title} in another key.`,
       conceptId
     },
-    actions: ['play', 'try', 'save_to_stack', 'open_full_lesson']
+    actions: ['play', 'save_to_stack', 'open_full_lesson']
   };
+}
+
+function normalizeCoachNonSequenceArtifact(rawArtifact, { title, type }) {
+  const id = String(rawArtifact.id || `coach-${Date.now()}`).trim();
+  if (type === 'theory_concept') {
+    if (!title) return null;
+    const facts = Array.isArray(rawArtifact.facts)
+      ? rawArtifact.facts.map((fact) => String(fact || '').trim()).filter(Boolean).slice(0, 6)
+      : [];
+    return {
+      id,
+      type,
+      title,
+      facts,
+      relatedLessons: Array.isArray(rawArtifact.relatedLessons)
+        ? rawArtifact.relatedLessons.map((lesson) => String(lesson || '').trim()).filter(Boolean).slice(0, 6)
+        : [],
+      actions: ['explore', 'related_lessons']
+    };
+  }
+  if (type === 'practice_drill' || type === 'kanban_task' || type === 'quiz_challenge') {
+    return null;
+  }
+  if (type === 'lesson_card') {
+    const lessonId = String(rawArtifact.lessonId || '').trim();
+    if (!title && !lessonId) return null;
+    return {
+      id,
+      type,
+      lessonId,
+      title: title || lessonId,
+      tier: clampNumber(rawArtifact.tier, 1, 1, 4),
+      description: String(rawArtifact.description || rawArtifact.desc || '').trim(),
+      actions: ['go_to_lesson', 'add_to_kanban']
+    };
+  }
+  if (type === 'playable_score') {
+    const abc = String(rawArtifact.abc || '').trim();
+    if (!abc) return null;
+    return {
+      id,
+      type,
+      title: title || 'Playable score',
+      abc,
+      key: String(rawArtifact.key || 'C').trim(),
+      bpm: clampNumber(rawArtifact.bpm, 120, 30, 240),
+      actions: ['play', 'loop', 'speed']
+    };
+  }
+  return null;
 }
 
 function normalizeArtifactSequence(rawSequence, key) {
@@ -464,7 +619,7 @@ function buildFallbackCoachArtifact(question, context) {
 
   let sequence = [];
   let title = '';
-  let type = 'progression_drill';
+  let type = 'chord_sequence';
   let conceptId = 'core-harmony';
 
   if (cadence.includes('plagal') || questionText.includes('plagal')) {
@@ -473,7 +628,6 @@ function buildFallbackCoachArtifact(question, context) {
       buildDegreeStep(key, 1, 'major', 2)
     ];
     title = `Plagal Cadence in ${key}`;
-    type = 'cadence_drill';
     conceptId = 'cadence-plagal';
   } else if (cadence.includes('deceptive') || questionText.includes('deceptive')) {
     sequence = [
@@ -481,7 +635,6 @@ function buildFallbackCoachArtifact(question, context) {
       buildDegreeStep(key, 6, 'minor', 2)
     ];
     title = `Deceptive Cadence in ${key}`;
-    type = 'cadence_drill';
     conceptId = 'cadence-deceptive';
   } else if (cadence.includes('half') || questionText.includes('half cadence')) {
     sequence = [
@@ -489,7 +642,6 @@ function buildFallbackCoachArtifact(question, context) {
       buildDegreeStep(key, 5, 'dom7', 2)
     ];
     title = `Half Cadence in ${key}`;
-    type = 'cadence_drill';
     conceptId = 'cadence-half';
   } else if (cadence.includes('authentic') || questionText.includes('authentic') || questionText.includes('v7')) {
     sequence = [
@@ -497,7 +649,6 @@ function buildFallbackCoachArtifact(question, context) {
       buildDegreeStep(key, 1, 'major', 2)
     ];
     title = `Authentic Cadence in ${key}`;
-    type = 'cadence_drill';
     conceptId = 'cadence-authentic';
   } else if (progression.includes('ii-v-i') || questionText.includes('ii-v-i')) {
     sequence = [
@@ -506,7 +657,6 @@ function buildFallbackCoachArtifact(question, context) {
       buildDegreeStep(key, 1, 'maj7', 2)
     ];
     title = `ii-V-I Builder in ${key}`;
-    type = 'progression_drill';
     conceptId = 'progression-ii-v-i';
   } else {
     sequence = [
@@ -516,7 +666,6 @@ function buildFallbackCoachArtifact(question, context) {
       buildDegreeStep(key, 1, 'major', 2)
     ];
     title = `Functional Harmony Loop in ${key}`;
-    type = 'progression_drill';
     conceptId = 'progression-functional';
   }
 
@@ -537,7 +686,7 @@ function buildFallbackCoachArtifact(question, context) {
       prompt: `Play this concept in a new key: ${title}.`,
       conceptId
     },
-    actions: ['play', 'try', 'save_to_stack', 'open_full_lesson']
+    actions: ['play', 'save_to_stack', 'open_full_lesson']
   };
 }
 
@@ -868,13 +1017,22 @@ function buildOfflineCoachAnswer(question, context) {
   const chord = String(context?.chord || `${key}`);
   const tempo = Number(context?.tempo) || 90;
   const intent = detectCoachIntent(question);
-  const theory = buildLocalTheoryExplanation(intent, {
+  const surfaceTitle = String(context?.surface?.consoleTitle || '').trim();
+  const tableTitle = String(context?.surface?.tableTitle || '').trim();
+  const visibleLesson = String(context?.paletteTeaching?.heading || '').trim();
+  let theory = buildLocalTheoryExplanation(intent, {
     key,
     progression,
     cadence,
     cadenceEmotion,
     chord
   });
+  if (String(context?.surface?.paletteTab || '').toLowerCase() === 'modes') {
+    const visibleHint = String(context?.paletteTeaching?.focus || context?.paletteTeaching?.shortText || '').trim();
+    theory = visibleHint
+      ? `Keep ${key} feeling like home, then listen for the one changed note. ${visibleHint}`
+      : `A mode keeps ${key} feeling like home but swaps one color note, so it can feel related to major or minor without sounding exactly the same.`;
+  }
   const appDrill = buildLocalAppDrill(intent, {
     key,
     progression,
@@ -886,19 +1044,16 @@ function buildOfflineCoachAnswer(question, context) {
     progression,
     cadence
   });
+  const screenLine = [surfaceTitle, tableTitle, visibleLesson].filter(Boolean).join(' / ');
 
   return [
-    `Local Coach (${intent.label}).`,
-    `Question focus: ${question}.`,
-    `Why it works: ${theory}`,
-    `Try it in the app now: ${appDrill}`,
-    `12-minute micro-session @ ${tempo} BPM:`,
-    `1) 4 min: play ${progression} in ${key} with steady pulse and clean releases.`,
-    `2) 4 min: keep LH roots/shells; in RH, move only one guide tone at a time.`,
-    `3) 4 min: create a 2-bar motif and loop it through the full progression.`,
-    `Transfer to real piano: ${transfer}`,
-    `Checkpoint: record one clean pass where the ${cadence} cadence still feels ${cadenceEmotion}.`
-  ].join(' ');
+    `Short answer: ${theory}`,
+    screenLine ? `Right now you are looking at: ${screenLine}.` : '',
+    `What to listen for: do not try to hear every label at once. Listen for the one thing that changes the feeling, then check whether home still feels like ${key}.`,
+    `Demo in the app: ${appDrill}`,
+    `What changed: compare the sound before and after the motion; the coach should show the move, not assign a drill.`,
+    `Piano transfer: ${transfer}`
+  ].filter(Boolean).join('\n\n');
 }
 
 function detectCoachIntent(question) {

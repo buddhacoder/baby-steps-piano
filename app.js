@@ -75,8 +75,9 @@ const SAMPLE_ONSET_CONFIRM_SAMPLES = 24;
 const CHORD_TRANSIENT_TRIM_SECONDS = 0.008;
 const CHORD_HOME_HOLD_MS = 3000;
 const CHORD_MODE_TRANSITION_CLEANUP_MS = 860;
-const CHORD_MODE_GLISS_SPACING_SECONDS = 0.052;
-const CHORD_MODE_GLISS_HOLD_SECONDS = 0.15;
+const CHORD_MODE_GLISS_SPACING_SECONDS = 0.086;
+const CHORD_MODE_GLISS_HOLD_SECONDS = 0.28;
+const CHORD_MODE_GLISS_VELOCITY = 0.28;
 const CHORD_MODE_GLISS_THROTTLE_MS = 180;
 const DEFAULT_SEQUENCE_SPACING_SECONDS = 0.08;
 const BODY_BEAT_SERVICE_UUID = "2f5a1000-6f30-4b9d-9e4d-2f0e7f5b7101";
@@ -98,10 +99,35 @@ const CHORDS = {
   augmented: { intervals: [0, 4, 8], label: "Augmented", short: "+" },
   sus2: { intervals: [0, 2, 7], label: "Sus2", short: "sus2" },
   sus4: { intervals: [0, 5, 7], label: "Sus4", short: "sus4" },
+  add9: { intervals: [0, 4, 7, 14], label: "Add 9", short: "add9" },
+  minAdd9: { intervals: [0, 3, 7, 14], label: "Minor Add 9", short: "m(add9)" },
+  major6: { intervals: [0, 4, 7, 9], label: "Major 6", short: "6" },
+  minor6: { intervals: [0, 3, 7, 9], label: "Minor 6", short: "m6" },
+  sixNine: { intervals: [0, 4, 7, 9, 14], label: "6/9", short: "6/9" },
+  minSixNine: { intervals: [0, 3, 7, 9, 14], label: "Minor 6/9", short: "m6/9" },
   maj7: { intervals: [0, 4, 7, 11], label: "Major 7", short: "maj7" },
   min7: { intervals: [0, 3, 7, 10], label: "Minor 7", short: "m7" },
   dom7: { intervals: [0, 4, 7, 10], label: "Dominant 7", short: "7" },
-  m7b5: { intervals: [0, 3, 6, 10], label: "Half-Diminished", short: "m7b5" }
+  mMaj7: { intervals: [0, 3, 7, 11], label: "Minor Major 7", short: "m(maj7)" },
+  dim7: { intervals: [0, 3, 6, 9], label: "Diminished 7", short: "dim7" },
+  m7b5: { intervals: [0, 3, 6, 10], label: "Half-Diminished", short: "m7b5" },
+  dom7b5: { intervals: [0, 4, 6, 10], label: "7 flat 5", short: "7b5" },
+  dom7sharp5: { intervals: [0, 4, 8, 10], label: "7 sharp 5", short: "7#5" },
+  maj7b5: { intervals: [0, 4, 6, 11], label: "Major 7 flat 5", short: "maj7b5" },
+  maj7sharp5: { intervals: [0, 4, 8, 11], label: "Major 7 sharp 5", short: "maj7#5" },
+  nine: { intervals: [0, 4, 7, 10, 14], label: "9", short: "9" },
+  maj9: { intervals: [0, 4, 7, 11, 14], label: "Major 9", short: "maj9" },
+  min9: { intervals: [0, 3, 7, 10, 14], label: "Minor 9", short: "m9" },
+  dom7b9: { intervals: [0, 4, 7, 10, 13], label: "7 flat 9", short: "7b9" },
+  dom7sharp9: { intervals: [0, 4, 7, 10, 15], label: "7 sharp 9", short: "7#9" },
+  dom9b5: { intervals: [0, 4, 6, 10, 14], label: "9 flat 5", short: "9b5" },
+  eleven: { intervals: [0, 4, 7, 10, 14, 17], label: "11", short: "11" },
+  min11: { intervals: [0, 3, 7, 10, 14, 17], label: "Minor 11", short: "m11" },
+  dom9sharp11: { intervals: [0, 4, 7, 10, 14, 18], label: "Augmented 11", short: "9#11" },
+  thirteen: { intervals: [0, 4, 7, 10, 14, 21], label: "13", short: "13" },
+  maj13: { intervals: [0, 4, 7, 11, 14, 21], label: "Major 13", short: "maj13" },
+  min13: { intervals: [0, 3, 7, 10, 14, 21], label: "Minor 13", short: "m13" },
+  dom13b9: { intervals: [0, 4, 7, 10, 13, 21], label: "13 flat 9", short: "13b9" }
 };
 
 const SCALE_FAMILIES = {
@@ -184,7 +210,7 @@ const PROGRESSIONS = {
   "bVI-bVII-I (Epic Lift)": [5, 6, 0],
   "IV-I (Amen / Plagal)": [3, 0],
   "I-IV-I-V (Church Lift)": [0, 3, 0, 4],
-  "I-iii-IV-iv (Gospel Color)": [0, 2, 3, 3],
+  "I-III-IV-iv (Gospel Color)": [0, 2, 3, 3],
   "I-IV-iv-I (Minor Plagal Color)": [0, 3, 3, 0],
   "7-3-6 (Gospel Pull)": [6, 2, 5]
 };
@@ -197,33 +223,74 @@ const PROGRESSION_STYLE_PATTERNS = {
   },
   pop: {
     label: "Pop",
-    summary: "steady blocks with a little lift",
-    whatChanges: "The chords stay clear, but the repeat gives the loop a song-like pulse."
+    summary: "clear single blocks with a little lift",
+    whatChanges: "Each displayed chord plays once, so the progression path stays easy to hear."
   },
   reggae: {
     label: "Reggae",
-    summary: "short offbeat stabs",
-    whatChanges: "The chords get shorter and land after the beat, which creates the skank/offbeat feel."
+    summary: "short single chord stabs",
+    whatChanges: "Each chord still plays once, with a shorter feel so the progression stays clean."
   },
   bossa: {
     label: "Bossa nova",
-    summary: "soft syncopated pushes",
-    whatChanges: "The same harmony gets light, uneven pushes instead of square block chords."
+    summary: "soft single chord pushes",
+    whatChanges: "Each chord plays once with a lighter touch, so the harmony stays easy to follow."
   },
   latin: {
     label: "Latin",
-    summary: "repeating syncopated chord punches",
-    whatChanges: "The chords repeat in a clave-like pattern, so rhythm becomes the main style signal."
+    summary: "crisp single chord punches",
+    whatChanges: "Each chord plays once with a tighter punch, keeping the number path clear."
   },
   swing: {
     label: "Swing",
-    summary: "long-short comping feel",
-    whatChanges: "The chords lean into a long-short pulse. Add sevenths and it starts to feel more jazz."
+    summary: "laid-back single blocks",
+    whatChanges: "Each chord plays once with a relaxed feel. Add sevenths and it starts to feel more jazz."
   },
   classical: {
     label: "Classical",
     summary: "even, connected harmony",
     whatChanges: "The chords are held cleanly and evenly so the function and voice movement are easiest to inspect."
+  },
+  "world-gospel": {
+    label: "Gospel world",
+    summary: "looped AI backing bed",
+    whatChanges: "The same harmony becomes a loopable ensemble texture, so you can feel the progression as a practice environment."
+  },
+  "world-lofi": {
+    label: "Lofi world",
+    summary: "looped AI backing bed",
+    whatChanges: "The same harmony becomes a mellow loopable texture while the number story stays underneath."
+  },
+  "world-bossa": {
+    label: "Bossa world",
+    summary: "looped AI backing bed",
+    whatChanges: "The same harmony becomes a soft loopable bossa texture while the chord functions stay the same."
+  }
+};
+
+const PROGRESSION_WORLD_LOOPS = {
+  "I-V-vi-IV (Anthem)": {
+    "world-gospel": {
+      label: "Gospel Trio",
+      src: "assets/progression-worlds/c-i-v-vi-iv-gospel-trio-mrt2_base-80bpm-2bar-loop-fade.wav",
+      key: "C",
+      bpm: 80,
+      bars: 2
+    },
+    "world-lofi": {
+      label: "Lofi Rhodes",
+      src: "assets/progression-worlds/c-i-v-vi-iv-lofi-rhodes-mrt2_base-80bpm-2bar-loop-fade.wav",
+      key: "C",
+      bpm: 80,
+      bars: 2
+    },
+    "world-bossa": {
+      label: "Soft Bossa",
+      src: "assets/progression-worlds/c-i-v-vi-iv-bossa-soft-mrt2_base-80bpm-2bar-loop-fade.wav",
+      key: "C",
+      bpm: 80,
+      bars: 2
+    }
   }
 };
 
@@ -290,6 +357,8 @@ const PROGRESSION_PALETTE_GROUPS = [
       {
         name: "ii-V-I (Jazz)",
         tagline: "The jazz sentence",
+        qualities: ["min7", "dom7", "maj7"],
+        displayRomans: ["ii7", "V7", "Imaj7"],
         theory: "ii prepares, V creates dominant tension, and I resolves. If you understand this, jazz harmony starts to look less mysterious.",
         listenFor: "The V chord has the strongest pull. It points directly at I.",
         feel: "Set up, tension, arrival.",
@@ -300,8 +369,8 @@ const PROGRESSION_PALETTE_GROUPS = [
         tagline: "Minor-key jazz gravity",
         rootOffsets: [2, 7, 0],
         qualities: ["m7b5", "dom7", "minor"],
-        displayRomans: ["iiø", "V7", "i"],
-        theory: "This is the minor version of ii-V-I. The half-diminished ii chord and dominant V create a darker, more dramatic pull into minor home.",
+        displayRomans: ["iiø7", "V7", "i"],
+        theory: "This is the minor version of ii-V-I. The half-diminished seventh ii chord and dominant V create a darker, more dramatic pull into minor home.",
         listenFor: "The iiø chord sounds unstable right away. The V7 then tightens the pull before i releases it.",
         feel: "Dark, sophisticated, and resolved.",
         songs: ["Joseph Kosma - Autumn Leaves", "Kenny Dorham - Blue Bossa", "Duke Ellington - Caravan", "Wayne Shorter - Footprints", "Jazz minor turnaround endings"]
@@ -309,6 +378,8 @@ const PROGRESSION_PALETTE_GROUPS = [
       {
         name: "I-vi-ii-V (Turnaround)",
         tagline: "Gets you back home",
+        qualities: ["maj7", "min7", "min7", "dom7"],
+        displayRomans: ["Imaj7", "vi7", "ii7", "V7"],
         theory: "A turnaround keeps the music moving at the end of a phrase. It walks away from I just enough to make returning to I feel satisfying.",
         listenFor: "The last two chords, ii to V, are the runway back to home.",
         feel: "Circular, polished, and ready to repeat.",
@@ -327,6 +398,8 @@ const PROGRESSION_PALETTE_GROUPS = [
       {
         name: "ii-V-I-vi (Jazz Loop)",
         tagline: "Resolution with a tag",
+        qualities: ["min7", "dom7", "maj7", "min7"],
+        displayRomans: ["ii7", "V7", "Imaj7", "vi7"],
         theory: "This resolves to I, then uses vi to keep the story open. It is useful when you want a progression to breathe instead of stopping.",
         listenFor: "The vi after I feels like a comma, not a period.",
         feel: "Resolved, then gently reopened.",
@@ -347,16 +420,18 @@ const PROGRESSION_PALETTE_GROUPS = [
         tagline: "Soulful backdoor home",
         rootOffsets: [5, 10, 0],
         preferFlats: true,
-        qualities: ["min7", "dom7", "major"],
-        displayRomans: ["iv7", "bVII7", "I"],
+        qualities: ["min7", "dom7", "maj7"],
+        displayRomans: ["iv7", "bVII7", "Imaj7"],
         theory: "This approaches I from the backdoor instead of using V. The borrowed iv and bVII7 give the resolution a smoky jazz, soul, or gospel color.",
-        listenFor: "The bVII7 does not sound like a normal dominant, but it still slides beautifully into I.",
+        listenFor: "The bVII7 does not sound like a normal dominant, but it still slides beautifully into Imaj7.",
         feel: "Cool, warm, and slightly surprising.",
         songs: ["The Beatles - Hey Jude", "Radiohead - Creep", "Billy Strayhorn - Take the A Train", "Jerome Kern - All the Things You Are", "Jazz and gospel tag endings"]
       },
       {
         name: "12-Bar Blues (I-IV-V)",
         tagline: "Blues form map",
+        qualities: ["dom7", "dom7", "dom7", "dom7", "dom7", "dom7", "dom7", "dom7", "dom7", "dom7", "dom7", "dom7"],
+        displayRomans: ["I7", "I7", "I7", "I7", "IV7", "IV7", "I7", "I7", "V7", "IV7", "I7", "V7"],
         theory: "The blues repeats I, visits IV, returns home, then uses V and IV to set up the next round. It is a form and a feeling at the same time.",
         listenFor: "The final V chord turns the whole form around.",
         feel: "Grounded, conversational, and cyclical.",
@@ -385,12 +460,12 @@ const PROGRESSION_PALETTE_GROUPS = [
         songs: ["Edwin Hawkins Singers - Oh Happy Day", "Traditional - This Little Light of Mine", "Traditional - Down by the Riverside", "Traditional - I'll Fly Away", "Traditional - When the Saints Go Marching In"]
       },
       {
-        name: "I-iii-IV-iv (Gospel Color)",
+        name: "I-III-IV-iv (Gospel Color)",
         tagline: "Sweet borrowed-color move",
-        qualities: ["major", "minor", "major", "minor"],
-        displayRomans: ["I", "iii", "IV", "iv"],
-        theory: "The borrowed minor iv is the magic. It briefly borrows color from the minor world, then makes the return home feel tender.",
-        listenFor: "The iv chord is the sigh. That one color change is the whole lesson.",
+        qualities: ["major", "major", "major", "minor"],
+        displayRomans: ["I", "III", "IV", "iv"],
+        theory: "The major III brightens the path into IV, then the borrowed minor iv adds the sigh. It is a compact chromatic color lesson.",
+        listenFor: "The III chord lifts unexpectedly, then iv softens the landing. Those two color changes are the whole lesson.",
         feel: "Sweet, aching, and tender.",
         songs: ["The Beatles - In My Life", "Radiohead - Creep", "David Bowie - Space Oddity", "The Beach Boys - God Only Knows", "Queen - We Are the Champions"]
       },
@@ -408,9 +483,9 @@ const PROGRESSION_PALETTE_GROUPS = [
         name: "7-3-6 (Gospel Pull)",
         tagline: "Passing pull into vi",
         qualities: ["m7b5", "dom7", "minor"],
-        displayRomans: ["viiø", "III7", "vi"],
-        theory: "This is a gospel and jazz-flavored gravity move into vi. The first two chords act like setup and pull, then vi becomes the landing spot.",
-        listenFor: "Hear how III7 leans hard into vi.",
+        displayRomans: ["viiø7", "V7/vi", "vi"],
+        theory: "This is a gospel and jazz-flavored gravity move into vi. The first two chords act like a iiø7-V7 setup aimed at vi, then vi becomes the landing spot.",
+        listenFor: "Hear how V7/vi leans hard into vi.",
         feel: "Churchy, tense, and satisfying.",
         songs: ["Gospel shout endings", "Jazz gospel turnarounds", "Traditional church passing chords", "R&B piano walkups", "Neo-soul reharmonizations"]
       }
@@ -486,6 +561,8 @@ const MINOR_KEY_DEGREE_TO_SEMITONE = [0, 2, 3, 5, 7, 8, 10];
 const MINOR_KEY_TRIAD_QUALITIES = ["minor", "diminished", "major", "minor", "minor", "major", "major"];
 const MINOR_KEY_SEVENTH_QUALITIES = ["min7", "m7b5", "maj7", "min7", "min7", "maj7", "dom7"];
 const PROGRESSION_START_TARGET_MIDI = 60;
+const PROGRESSION_VOICE_LED_START_OCTAVE = 4;
+const CADENCE_VOICE_LED_START_OCTAVE = 3;
 const ARPEGGIO_TRIAD_ROWS = [
   { name: "Triad (Root Position)", inversionIndex: 0 },
   { name: "Triad (1st Inversion)", inversionIndex: 1 },
@@ -498,10 +575,10 @@ const SCALES_PALETTE_ROWS = [
   { id: "melodicMinor", name: "Melodic Minor", intervals: SCALE_PATTERN_LIBRARY.melodicMinor.intervals }
 ];
 const MODES_PALETTE_ROWS = [
-  { id: "dorian", name: "Dorian", intervals: [0, 2, 3, 5, 7, 9, 10] },
-  { id: "phrygian", name: "Phrygian", intervals: [0, 1, 3, 5, 7, 8, 10] },
+  { id: "dorian", name: "Dorian", intervals: [0, 2, 3, 5, 7, 9, 10], preferFlats: true },
+  { id: "phrygian", name: "Phrygian", intervals: [0, 1, 3, 5, 7, 8, 10], preferFlats: true },
   { id: "lydian", name: "Lydian", intervals: [0, 2, 4, 6, 7, 9, 11] },
-  { id: "mixolydian", name: "Mixolydian", intervals: [0, 2, 4, 5, 7, 9, 10] }
+  { id: "mixolydian", name: "Mixolydian", intervals: [0, 2, 4, 5, 7, 9, 10], preferFlats: true }
 ];
 const PENTATONIC_PALETTE_ROWS = [
   { id: "majorPent", name: "Major Pentatonic", intervals: [0, 2, 4, 7, 9] },
@@ -515,6 +592,152 @@ const COLOR_PALETTE_ROWS = [
   { id: "harmonicMajor", name: "Harmonic Major", intervals: [0, 2, 4, 5, 7, 8, 11] }
 ];
 const HARMONIC_PALETTE_TABS = ["secondary", "borrowed", "substitution"];
+const PALETTE_TEACHING_CONTENT = {
+  arpeggios: {
+    eyebrow: "Arpeggio Lab",
+    title: "A chord you can move through.",
+    lead: "An arpeggio is not a separate theory object. It is a chord played one note at a time, so your hand can travel while your ear still hears harmony.",
+    focusLabel: "The simple test",
+    focusText: "If {{key}} major is {{key}} as a block, a {{key}} arpeggio is the same chord unfolded into a path.",
+    compare: [
+      { label: "Compared with a scale", body: "A scale uses the whole note path. An arpeggio skips to the chord notes only." },
+      { label: "Compared with a block chord", body: "A block chord lands all at once. An arpeggio lets the same harmony breathe and move." }
+    ],
+    chips: ["Chord tones", "Broken chords", "Left-hand freedom"],
+    cards: [
+      { label: "Use it when", body: "You want accompaniment, intros, endings, or left-hand motion without changing chords." },
+      { label: "Listen for", body: "It should still sound like one chord, not like a random run." },
+      { label: "Try now", body: "Press a root-position arpeggio, then the 1st inversion. Hear how the same chord starts from a different doorway." }
+    ],
+    footer: "Real-song move: turn I - V - vi - IV into four broken shapes instead of four block chords."
+  },
+  modes: {
+    eyebrow: "Modes Lab",
+    title: "Keep {{key}} home. Change the feeling.",
+    lead: "Start by hearing {{key}} as home. Each row keeps that home note, then changes a nearby note so the same home can feel lifted, darker, floating, or bluesy.",
+    focusLabel: "Start here",
+    focusText: "Play the first and last {{key}} like home base. Then choose one row and listen for the note that makes home feel different.",
+    compare: [
+      { label: "Dorian", body: "Starts like minor, but {{dorianSixth}} replaces {{minorSixth}}. Still sad, but less heavy." },
+      { label: "Phrygian", body: "Starts like minor, but {{phrygianSecond}} replaces {{majorSecond}}. Dark right away." },
+      { label: "Lydian", body: "Starts like major, but {{lydianFourth}} replaces {{majorFourth}}. Bright and floating." },
+      { label: "Mixolydian", body: "Starts like major, but {{mixolydianSeventh}} replaces {{majorSeventh}}. Relaxed and bluesy." }
+    ],
+    chips: ["Same home", "Changed note", "Feeling"],
+    cards: [
+      { label: "Use it when", body: "A chord or bass note is sitting still and you want the melody to change the mood." },
+      { label: "Listen for", body: "Do not chase all seven notes. Listen for how the same home starts to feel different." },
+      { label: "Try now", body: "Play Dorian, then Phrygian. Both lean minor, but one feels lifted and the other feels darker." }
+    ],
+    footer: "You do not need the names first. Treat each row as a different feeling placed over the same home note."
+  },
+  pentatonic: {
+    eyebrow: "Pentatonic Lab",
+    title: "Five notes that are hard to ruin.",
+    lead: "Pentatonic removes the notes that most often create beginner-level clashes. That makes it a friendly first improvising box.",
+    focusLabel: "In {{key}}",
+    focusText: "Use the row as a small note menu. You can make melodies before you understand every scale degree.",
+    compare: [
+      { label: "Compared with a full scale", body: "The full scale has more choices and more ways to bump into tension. Pentatonic removes the fussiest notes." },
+      { label: "Major vs minor pentatonic", body: "Major pentatonic feels open and sweet. Minor pentatonic feels earthier, bluesier, and more vocal." }
+    ],
+    chips: ["Safe notes", "Riffs", "First improv"],
+    cards: [
+      { label: "Use it when", body: "You want a hook, a fill, a simple solo, or a melody that sounds musical quickly." },
+      { label: "Listen for", body: "It sounds open and singable because the half-step trouble spots are mostly gone." },
+      { label: "Try now", body: "Make a tiny call with two notes, then answer with three notes from the same row." }
+    ],
+    footer: "Real-song move: major pentatonic leans sweet; minor pentatonic leans blues, rock, gospel, and soul."
+  },
+  color: {
+    eyebrow: "Color Lab",
+    title: "Special effects for tension and release.",
+    lead: "Color scales are not daily vocabulary at first. They are little sound effects you use for a moment, then resolve somewhere clearer.",
+    focusLabel: "The simple test",
+    focusText: "If the row sounds weird, that is not failure. Ask where it wants to resolve.",
+    compare: [
+      { label: "Compared with normal scales", body: "Normal scales can live in a song for a long time. Color scales usually flash for a moment." },
+      { label: "Compared with wrong notes", body: "A color note sounds tense on purpose, then proves itself when it resolves." }
+    ],
+    chips: ["Tension", "Scene change", "Resolve home"],
+    cards: [
+      { label: "Use it when", body: "A dominant chord, turnaround, intro, or ending needs a flash of tension." },
+      { label: "Listen for", body: "Whole tone floats. Diminished tightens. Harmonic major sounds familiar with one shadow." },
+      { label: "Try now", body: "Play a short color run, then land on a plain {{key}} chord. The landing is the lesson." }
+    ],
+    footer: "Beginner rule: color is seasoning. A little is powerful."
+  },
+  secondary: {
+    eyebrow: "Secondary Dominants",
+    title: "A chord that points at another chord.",
+    lead: "A secondary dominant is a temporary pull. For one moment, the music acts like a different chord is home so the next chord feels more satisfying.",
+    focusLabel: "The simple test",
+    focusText: "Ask: what chord is this trying to pull me into?",
+    compare: [
+      { label: "Compared with a normal chord", body: "A normal chord mostly belongs to the key. This one briefly borrows pull from somewhere else." },
+      { label: "Compared with a key change", body: "A key change moves home. A secondary dominant only points at a chord for a second." }
+    ],
+    chips: ["Temporary gravity", "Target chord", "Gospel pull"],
+    cards: [
+      { label: "Use it when", body: "The next chord needs a stronger arrival: ii, iii, IV, V, or vi." },
+      { label: "Listen for", body: "It sounds like a doorway opening right before the target chord." },
+      { label: "Try now", body: "Play V/vi, then vi. The vi should feel more chosen and less accidental." }
+    ],
+    footer: "Real-song move: this is everywhere in gospel, jazz standards, theater songs, and polished pop harmony."
+  },
+  borrowed: {
+    eyebrow: "Borrowed Chords",
+    title: "Borrow a shadow without leaving home.",
+    lead: "Borrowed chords come from the parallel key. In plain English: major borrows a darker chord from minor, then comes back home.",
+    focusLabel: "The classic sound",
+    focusText: "IV - iv - I. The major IV opens. The minor iv sighs. I feels like home again.",
+    compare: [
+      { label: "Compared with staying in major", body: "Plain major stays bright. Borrowing from minor lets one chord cast a shadow." },
+      { label: "Compared with changing keys", body: "You are not moving home. You are visiting a darker color and coming back." }
+    ],
+    chips: ["Parallel key", "Minor iv", "Emotional turn"],
+    cards: [
+      { label: "Use it when", body: "You want bittersweet color, dramatic endings, bridges, or a softer return home." },
+      { label: "Listen for", body: "The borrowed chord changes the lighting for one moment, but the key still feels nearby." },
+      { label: "Try now", body: "Play IV, then iv, then I in {{key}}. Listen for the sigh before home." }
+    ],
+    footer: "Beginner rule: borrowed does not mean lost. It means a short color visit."
+  },
+  substitution: {
+    eyebrow: "Substitution Lab",
+    title: "A different chord doing the same job.",
+    lead: "Substitution is how musicians make a familiar path sound fresh. The replacement chord should still aim toward the same destination.",
+    focusLabel: "The simple test",
+    focusText: "If home still feels like home, the substitute did its job.",
+    compare: [
+      { label: "Compared with a random chord", body: "Random chords surprise and may lose the path. A substitute surprises while still doing the job." },
+      { label: "Compared with the plain version", body: "The destination stays familiar, but the route gets smoother or more colorful." }
+    ],
+    chips: ["Same function", "Fresh route", "Reharm"],
+    cards: [
+      { label: "Use it when", body: "A progression feels too plain, or you want smoother bass motion into a target chord." },
+      { label: "Listen for", body: "The color changes, but the sentence still makes sense." },
+      { label: "Try now", body: "Compare the plain version with the substitute row. Ask which note in the bass moved more smoothly." }
+    ],
+    footer: "Beginner rule: substitution is not random fancy harmony. It is a new route to the same place."
+  }
+};
+const PALETTE_CONTEXT_TITLES = {
+  chords: "Think in chords.",
+  scales: "Think in note paths.",
+  arpeggios: "Think in broken chords.",
+  modes: "Hear one home, many feelings.",
+  pentatonic: "Think in simple melodies.",
+  color: "Think in tension and release.",
+  secondary: "Think in chord gravity.",
+  borrowed: "Think in borrowed moods.",
+  substitution: "Think in chord jobs."
+};
+const CHORD_MODE_CONTEXT_TITLES = {
+  palette: "Think in chords.",
+  circle: "Think in keys.",
+  cadences: "Think in endings."
+};
 const ENHARMONIC_FLAT_MAP = {
   "C#": "Db",
   "D#": "Eb",
@@ -866,6 +1089,119 @@ const GUIDED_TRACK_DEFAULTS = {
 };
 
 const GUIDED_LESSON_BLUEPRINTS = {
+  "progressions:secondary-dominants": {
+    objective: "Hear why a song would use a setup chord: it makes the next chord feel like a meaningful arrival instead of another item in a list.",
+    steps: [
+      "First hear the plain version, where Dm simply happens after C.",
+      "Then hear the prepared version, where A7 makes Dm feel like it is coming.",
+      "Finally hear the same idea in a new voicing and in new keys so the pull becomes a relationship, not a memorized shape."
+    ],
+    history: "A dominant chord is useful because it creates musical gravity. A secondary dominant borrows that gravity for a chord that is not the main home.",
+    funFact: "The theory label matters last. The musical job is simple: make the next chord feel earned.",
+    songs: [
+      "Use it when a lyric lands, a phrase turns, or the next chord deserves a setup instead of a casual entrance.",
+      "Listen for this sound anywhere a simple progression suddenly feels less like chords in a row and more like a sentence with direction."
+    ],
+    practice: { mode: "felt_grammar", key: "C" },
+    passCondition: "Pass = hear the full comparison + log 3 attempts + at least 24 keyboard presses. Use the example buttons to practice the pull in at least 2 keys before checking pass.",
+    feltGrammar: {
+      kicker: "Baby Step Harmony Move",
+      title: "From List To Sentence",
+      thesis: "Harmony is not chords in a row. Harmony is a sentence with direction.",
+      walkthroughTitle: "What The Song Is Doing",
+      walkthrough: [
+        {
+          label: "Plain",
+          title: "A chord can simply arrive.",
+          body: "C to Dm is not wrong. It just sounds like Dm appears because the song moved to the next item."
+        },
+        {
+          label: "Prepared",
+          title: "A chord can be set up.",
+          body: "C to A7 to Dm gives Dm a reason to arrive. The A7 is a leaning moment before the landing."
+        },
+        {
+          label: "Musical reason",
+          title: "Use it when the next chord matters.",
+          body: "If a lyric, melody, or phrase turn needs extra weight, the setup chord says: listen, this next place means something."
+        }
+      ],
+      plainLabel: "Plain move",
+      plainCopy: "Dm mostly just appears. This works, but the sentence has not leaned toward it yet.",
+      preparedLabel: "Prepared move",
+      preparedCopy: "A7 leans toward Dm, so Dm feels expected, earned, and more inevitable.",
+      nameIt: "Musicians call that setup chord a secondary dominant: a temporary dominant that points at a chord that is not home.",
+      transferPrompt: "The notes can change. The hand shape can change. Listen for the same relationship: the middle chord gives the next chord a reason to arrive.",
+      countNote: "Each chord gets a slow two-count so your ear has time to feel the setup, not just recognize the names.",
+      whenToUse: [
+        "When the next chord carries an important lyric.",
+        "When a phrase needs forward motion before it lands.",
+        "When a plain progression feels like a list and you want it to speak like a sentence.",
+        "When you want drama for one moment without leaving the song."
+      ],
+      examples: [
+        {
+          id: "plain-c",
+          label: "Plain",
+          progression: "C -> Dm",
+          feeling: "Dm happens.",
+          explanation: "Use this as the control version. Nothing pulls on Dm yet.",
+          steps: [
+            { label: "C", root: "C", quality: "major" },
+            { label: "Dm", root: "D", quality: "minor" }
+          ]
+        },
+        {
+          id: "prepared-c",
+          label: "Prepared",
+          progression: "C -> A7 -> Dm",
+          feeling: "Dm feels prepared.",
+          explanation: "A7 adds a little tension that points straight at Dm. Now Dm feels like a small arrival.",
+          steps: [
+            { label: "C", root: "C", quality: "major" },
+            { label: "A7", root: "A", quality: "dom7" },
+            { label: "Dm", root: "D", quality: "minor" }
+          ]
+        },
+        {
+          id: "voiced-c",
+          label: "Same key, new voicing",
+          progression: "C/E -> A7/C# -> Dm/F",
+          feeling: "Same meaning, different posture.",
+          explanation: "The hand shapes changed, but the musical sentence still leans toward Dm.",
+          steps: [
+            { label: "C/E", root: "C", quality: "major", inversion: "1st inversion" },
+            { label: "A7/C#", root: "A", quality: "dom7", inversion: "1st inversion" },
+            { label: "Dm/F", root: "D", quality: "minor", inversion: "1st inversion" }
+          ]
+        },
+        {
+          id: "prepared-g",
+          label: "New key",
+          progression: "G -> E7 -> Am",
+          feeling: "Different neighborhood, same pull.",
+          explanation: "Now E7 gives Am the same kind of setup that A7 gave Dm.",
+          steps: [
+            { label: "G", root: "G", quality: "major" },
+            { label: "E7", root: "E", quality: "dom7" },
+            { label: "Am", root: "A", quality: "minor" }
+          ]
+        },
+        {
+          id: "prepared-f",
+          label: "Another key",
+          progression: "F -> D7 -> Gm",
+          feeling: "The relationship travels.",
+          explanation: "D7 is the setup chord. Gm is the chord being given extra weight.",
+          steps: [
+            { label: "F", root: "F", quality: "major" },
+            { label: "D7", root: "D", quality: "dom7" },
+            { label: "Gm", root: "G", quality: "minor" }
+          ]
+        }
+      ]
+    }
+  },
   "pop-0": {
     objective: "Lock in the core four-chord loop and hear home vs movement clearly.",
     steps: [
@@ -1219,6 +1555,152 @@ const appState = {
   tempoBpm: 80,
   subdivision: 0.5
 };
+const flashCardState = {
+  test: "ear",
+  flipped: false,
+  playing: false
+};
+const FLASH_CARD_TESTS = [
+  {
+    id: "ear",
+    label: "Ear",
+    prompt: "Hear the cadence. Name the two chords before flipping.",
+    frontLead: "Listen for the held C, then the two notes that settle into the final C major chord."
+  },
+  {
+    id: "shape",
+    label: "Shape",
+    prompt: "Read the right-hand shapes. Which two chords make the Amen sound?",
+    frontLead: "Track the common tone and the small right-hand motion before naming the chords."
+  },
+  {
+    id: "notation",
+    label: "Notation",
+    prompt: "Read the staff. What chord resolves into C major?",
+    frontLead: "Use the stacked notes to identify the setup chord and the home chord."
+  }
+];
+const FLASH_CARD_DRILL = {
+  title: "Right-hand plagal cadence to C",
+  eyebrow: "Flash Card",
+  key: "C major",
+  hand: "Right hand",
+  setup: "Land on C major root position",
+  cadence: "IV/C -> I",
+  answer: "F/C -> C",
+  note: "This is the compact Amen resolution: a close F major shape over C resolves to C major root position.",
+  chords: [
+    {
+      role: "Setup",
+      degree: "IV/C",
+      symbol: "F/C",
+      root: "F",
+      quality: "major",
+      midi: [60, 65, 69],
+      color: "#13a875"
+    },
+    {
+      role: "Home",
+      degree: "I",
+      symbol: "C",
+      root: "C",
+      quality: "major",
+      midi: [60, 64, 67],
+      color: "#2d7bf6"
+    }
+  ]
+};
+const CHORD_DICTIONARY_TYPES = [
+  { quality: "major", formula: "1 3 5", family: "triad", feel: "stable, bright home base" },
+  { quality: "minor", formula: "1 b3 5", family: "triad", feel: "darker home or contrast" },
+  { quality: "diminished", formula: "1 b3 b5", family: "triad", feel: "unstable, wants to move" },
+  { quality: "augmented", formula: "1 3 #5", family: "triad", feel: "floating, unresolved color" },
+  { quality: "sus2", formula: "1 2 5", family: "suspended / added tone", feel: "open, gentle, not major or minor yet" },
+  { quality: "sus4", formula: "1 4 5", family: "suspended / added tone", feel: "open tension resolving to 3" },
+  { quality: "add9", formula: "1 3 5 9", family: "suspended / added tone", feel: "major with extra air" },
+  { quality: "minAdd9", formula: "1 b3 5 9", family: "suspended / added tone", feel: "minor with lyrical color" },
+  { quality: "major6", formula: "1 3 5 6", family: "sixth", feel: "warm classic major color" },
+  { quality: "minor6", formula: "1 b3 5 6", family: "sixth", feel: "minor with a sophisticated lift" },
+  { quality: "sixNine", formula: "1 3 5 6 9", family: "sixth", feel: "smooth pop, jazz, and gospel color" },
+  { quality: "minSixNine", formula: "1 b3 5 6 9", family: "sixth", feel: "minor with spacious color" },
+  { quality: "dom7", formula: "1 3 5 b7", family: "seventh", feel: "bluesy pull toward home" },
+  { quality: "maj7", formula: "1 3 5 7", family: "seventh", feel: "warm, polished, cinematic" },
+  { quality: "min7", formula: "1 b3 5 b7", family: "seventh", feel: "soft minor, jazz and soul ready" },
+  { quality: "mMaj7", formula: "1 b3 5 7", family: "seventh", feel: "dramatic minor-major color" },
+  { quality: "dim7", formula: "1 b3 b5 bb7", family: "seventh", feel: "symmetrical leading-tone tension" },
+  { quality: "m7b5", formula: "1 b3 b5 b7", family: "seventh", feel: "jazz tension, half-diminished" },
+  { quality: "dom7b5", formula: "1 3 b5 b7", family: "altered seventh", feel: "dominant pull with a flat-five bite" },
+  { quality: "dom7sharp5", formula: "1 3 #5 b7", family: "altered seventh", feel: "dominant pull with augmented lift" },
+  { quality: "maj7b5", formula: "1 3 b5 7", family: "altered seventh", feel: "glassy major color" },
+  { quality: "maj7sharp5", formula: "1 3 #5 7", family: "altered seventh", feel: "bright augmented major color" },
+  { quality: "nine", formula: "1 3 5 b7 9", family: "ninth", feel: "dominant seventh with extra color" },
+  { quality: "maj9", formula: "1 3 5 7 9", family: "ninth", feel: "lush major color" },
+  { quality: "min9", formula: "1 b3 5 b7 9", family: "ninth", feel: "soft, modern minor color" },
+  { quality: "dom7b9", formula: "1 3 5 b7 b9", family: "ninth", feel: "strong altered dominant tension" },
+  { quality: "dom7sharp9", formula: "1 3 5 b7 #9", family: "ninth", feel: "blues-rock altered dominant color" },
+  { quality: "dom9b5", formula: "1 3 b5 b7 9", family: "ninth", feel: "dominant ninth with tritone color" },
+  { quality: "eleven", formula: "1 3 5 b7 9 11", family: "eleventh", feel: "broad dominant color" },
+  { quality: "min11", formula: "1 b3 5 b7 9 11", family: "eleventh", feel: "wide minor color" },
+  { quality: "dom9sharp11", formula: "1 3 5 b7 9 #11", family: "eleventh", feel: "bright altered dominant color" },
+  { quality: "thirteen", formula: "1 3 5 b7 9 13", family: "thirteenth", feel: "full dominant color" },
+  { quality: "maj13", formula: "1 3 5 7 9 13", family: "thirteenth", feel: "full major color" },
+  { quality: "min13", formula: "1 b3 5 b7 9 13", family: "thirteenth", feel: "full minor color" },
+  { quality: "dom13b9", formula: "1 3 5 b7 b9 13", family: "thirteenth", feel: "large altered dominant tension" }
+];
+const CHORD_DICTIONARY_FINGERINGS = {
+  3: { right: "1-3-5", left: "5-3-1" },
+  4: { right: "1-2-3-5", left: "5-3-2-1" },
+  5: { right: "1-2-3-4-5", left: "5-4-3-2-1" },
+  6: { right: "1-2-3-4-5", left: "5-4-3-2-1" }
+};
+const CHORD_DICTIONARY_LONG_HOVER_MS = 720;
+const CHORD_DICTIONARY_USE_CASES = {
+  major: "Use it for home base, bright arrivals, and simple song foundations.",
+  minor: "Use it when the same root needs a darker or more reflective color.",
+  diminished: "Use it as a passing or leading-tone chord that wants to resolve.",
+  augmented: "Use it for dreamy transitions where one note is stretching upward.",
+  sus2: "Use it for open pop color before choosing major or minor.",
+  sus4: "Use it to delay the third, then resolve the fourth down for release.",
+  add9: "Use it when a plain major chord needs air without becoming a seventh chord.",
+  minAdd9: "Use it for lyrical minor colors in ballads, film cues, and modern pop.",
+  major6: "Use it as a warm tonic color in standards, gospel, and older pop.",
+  minor6: "Use it for sophisticated minor tonic color, especially in jazz and Latin sounds.",
+  sixNine: "Use it as a smooth major tonic or ending chord with a little extra glow.",
+  minSixNine: "Use it for spacious minor tonic color that feels less plain than minor.",
+  dom7: "Use it as the classic V chord that pulls strongly toward home.",
+  maj7: "Use it for polished major color in jazz, soul, R&B, and cinematic writing.",
+  min7: "Use it for mellow minor harmony, ii chords, and soul or jazz loops.",
+  mMaj7: "Use it for dramatic minor tonic color with a film-noir edge.",
+  dim7: "Use it as a symmetrical passing chord that can slide into many resolutions.",
+  m7b5: "Use it as the ii chord in minor keys or as tense pre-dominant color.",
+  dom7b5: "Use it when a dominant chord needs extra tritone bite.",
+  dom7sharp5: "Use it when a dominant chord needs lift before resolving.",
+  maj7b5: "Use it for glassy major color when the fifth should feel unsettled.",
+  maj7sharp5: "Use it for bright augmented-major color in film, fusion, and modern jazz.",
+  nine: "Use it as a richer dominant chord in blues, funk, gospel, and jazz.",
+  maj9: "Use it for lush major color while still sounding settled.",
+  min9: "Use it for soft modern minor color in neo-soul, jazz, and ballads.",
+  dom7b9: "Use it for strong altered V tension, especially into minor.",
+  dom7sharp9: "Use it for blues-rock bite and altered dominant color.",
+  dom9b5: "Use it for dominant color with a sharp, unstable fifth sound.",
+  eleven: "Use it for broad dominant color when the harmony needs to feel suspended.",
+  min11: "Use it for wide minor color in modal, jazz, R&B, and gospel settings.",
+  dom9sharp11: "Use it for Lydian-dominant brightness and altered dominant lift.",
+  thirteen: "Use it for a full dominant sound in jazz, gospel, funk, and turnarounds.",
+  maj13: "Use it for a full, expensive-sounding major tonic color.",
+  min13: "Use it for a full minor color that keeps warmth at the top.",
+  dom13b9: "Use it for a large altered dominant sound before a strong resolution."
+};
+const CHORD_DICTIONARY_FAMILY_USES = {
+  triad: "Triads are the basic chord shapes: clear, readable, and easy to hear.",
+  "suspended / added tone": "Suspended and added-tone chords color a triad without fully changing its job.",
+  sixth: "Sixth chords often work as warm tonic colors and gentle endings.",
+  seventh: "Seventh chords add pull, polish, or jazz color to the basic triad.",
+  "altered seventh": "Altered sevenths sharpen the dominant sound so the next chord feels more inevitable.",
+  ninth: "Ninth chords add upper color while keeping the chord function recognizable.",
+  eleventh: "Eleventh chords widen the harmony and often feel suspended or modal.",
+  thirteenth: "Thirteenth chords give the full extended dominant, major, or minor sound."
+};
 const bodyBeatState = {
   adapter: "none",
   status: "disconnected",
@@ -1283,6 +1765,10 @@ const coachState = {
   activeThreadId: "",
   isStreaming: false,
   lessonStack: [],
+  activeStackId: "",
+  isMinimized: true,
+  isBoardVisible: false,
+  hasLessonReturn: false,
   quizSessions: {}
 };
 
@@ -1344,13 +1830,21 @@ let activePatternRunId = 0;
 const patternUiTimerIds = new Set();
 let paletteSequenceToken = 0;
 let progressionPalettePlayToken = 0;
+let progressionWorldAudio = null;
+let progressionWorldActiveSrc = "";
 let activeProgressionPaletteGroupId = "pop";
+let activeProgressionPaletteItemName = "";
 let progressionPaletteFocus = { root: "C", quality: "major", source: "key" };
+let progressionFingeringHand = "left";
 let keyDisplayPreference = "sharp";
 let activeExploreChordContext = null;
 let currentStudyContext = { type: "chord" };
 const guidedExerciseUiTimers = new Set();
 const scheduledFallbackNoteTimers = new Set();
+let chordDictionaryHoverTimerId = null;
+let chordDictionaryActiveHoverButton = null;
+let chordDictionaryAuditionTimerId = null;
+let chordDictionaryHoldButton = null;
 let progress = loadProgress();
 const theoryState = {
   trackId: "",
@@ -1361,6 +1855,7 @@ const theoryState = {
   speechUtterance: null,
   audioEl: null
 };
+const FEATURED_THEORY_LESSON_BY_TRACK = {};
 
 function byId(id) {
   return document.getElementById(id);
@@ -1393,7 +1888,6 @@ function init() {
     tempoPlusBtn: byId("tempoPlusBtn"),
     tempoValue: byId("tempoValue"),
     subdivisionSelect: byId("subdivisionSelect"),
-    sessionHapticBtn: byId("sessionHapticBtn"),
     keyboard: byId("keyboard"),
     paletteTabSwitch: byId("paletteTabSwitch"),
     metronome: byId("metronome"),
@@ -1413,6 +1907,7 @@ function init() {
     bodyBeatSyncLabel: byId("bodyBeatSyncLabel"),
     bodyBeatPulseRail: byId("bodyBeatPulseRail"),
     exploreTensionLabel: byId("exploreTensionLabel"),
+    consoleContextTitle: byId("consoleContextTitle"),
     chordTableTitle: byId("chordTableTitle"),
     chordTableHead: byId("chordTableHead"),
     chordTableBody: byId("chordTableBody"),
@@ -1425,8 +1920,13 @@ function init() {
     progressionPaletteTabs: byId("progressionPaletteTabs"),
     progressionPaletteGrid: byId("progressionPaletteGrid"),
     progressionPaletteExplain: byId("progressionPaletteExplain"),
+    flashCardPanel: byId("flashCardPanel"),
+    chordDictionaryPanel: byId("chordDictionaryPanel"),
+    scaleStudioPanel: byId("scaleStudioPanel"),
+    paletteTeachingPanel: byId("paletteTeachingPanel"),
     progressionVoicingSelect: byId("progressionVoicingSelect"),
     progressionStyleSelect: byId("progressionStyleSelect"),
+    progressionHandControl: byId("progressionHandControl"),
     audioStatus: byId("audioStatus"),
     highlightStartLeft: byId("highlightStartLeft"),
     highlightStartRight: byId("highlightStartRight"),
@@ -1446,6 +1946,7 @@ function init() {
     scaleTypeSelect: byId("scaleTypeSelect"),
     scaleOctaveSelect: byId("scaleOctaveSelect"),
     scaleHandSelect: byId("scaleHandSelect"),
+    scaleDirectionSelect: byId("scaleDirectionSelect"),
     scaleMotionSelect: byId("scaleMotionSelect"),
     playScaleBtn: byId("playScaleBtn"),
     scaleOutput: byId("scaleOutput"),
@@ -1453,10 +1954,15 @@ function init() {
     coachInput: byId("coachInput"),
     coachAskBtn: byId("coachAskBtn"),
     coachUseContextBtn: byId("coachUseContextBtn"),
+    coachQuickPrompts: byId("coachQuickPrompts"),
     coachThreadPills: byId("coachThreadPills"),
+    coachReturnFocusBtn: byId("coachReturnFocusBtn"),
     coachNewThreadBtn: byId("coachNewThreadBtn"),
+    coachBoardToggleBtn: byId("coachBoardToggleBtn"),
+    coachMinimizeBtn: byId("coachMinimizeBtn"),
     coachMessages: byId("coachMessages"),
     coachTyping: byId("coachTyping"),
+    coachKanbanWrap: byId("coachKanbanWrap"),
     kanbanTodo: byId("kanbanTodo"),
     kanbanActive: byId("kanbanActive"),
     kanbanDone: byId("kanbanDone"),
@@ -1556,6 +2062,7 @@ function init() {
     theoryLessonObjective: byId("theoryLessonObjective"),
     theoryLessonSteps: byId("theoryLessonSteps"),
     theoryLessonPass: byId("theoryLessonPass"),
+    theoryGuidedPathTitle: byId("theoryGuidedPathTitle"),
     theoryGuidedStatus: byId("theoryGuidedStatus"),
     theoryHistoryFun: byId("theoryHistoryFun"),
     theorySongLinks: byId("theorySongLinks"),
@@ -1563,6 +2070,7 @@ function init() {
     theorySaveAudioUrlBtn: byId("theorySaveAudioUrlBtn"),
     theoryEditLessonBtn: byId("theoryEditLessonBtn"),
     theoryDeleteLessonBtn: byId("theoryDeleteLessonBtn"),
+    theoryAdvancedTools: byId("theoryAdvancedTools"),
     theoryEditPanel: byId("theoryEditPanel"),
     theoryEditTitleInput: byId("theoryEditTitleInput"),
     theoryEditDescInput: byId("theoryEditDescInput"),
@@ -1595,9 +2103,11 @@ function init() {
     circleOfFifthsContainer: byId("circleOfFifthsContainer"),
     cofSvg: byId("cofSvg"),
     cofInfo: byId("cofInfo"),
+    cofDecoderShortcut: byId("cofDecoderShortcut"),
     cadenceModePanel: byId("cadenceModePanel"),
     cadenceModeButtons: byId("cadenceModeButtons"),
     cadenceGrid: byId("cadenceGrid"),
+    cadenceInsightPanel: byId("cadenceInsightPanel"),
     scannerUploadZone: byId("scannerUploadZone"),
     scannerFileInput: byId("scannerFileInput"),
     scannerPreview: byId("scannerPreview"),
@@ -1660,9 +2170,14 @@ function init() {
 
   renderKeyboard();
   renderPaletteTabButtons();
+  updateConsoleContextTitle();
   renderActivePaletteTable();
+  syncPaletteLearningPanels();
   updateExploreHarmonyUi();
   renderProgressionPalette();
+  renderFlashCardPanel();
+  renderChordDictionaryPanel();
+  updateMobileTheoryReadout();
   renderProgressionStrip();
   renderCadenceStrip();
   renderLessonTracks();
@@ -1686,6 +2201,8 @@ function init() {
   void initRepertoire();
   initModeSwitch();
   setMode("compose");
+  setCoachBoardVisible(false);
+  setCoachMinimized(true);
 }
 
 function renderButtonGroup(container, options, stateKey) {
@@ -1714,6 +2231,8 @@ function renderButtonGroup(container, options, stateKey) {
         renderExploreLabs();
         renderProgressionPalette();
       }
+      renderChordDictionaryPanel();
+      updateMobileTheoryReadout();
     });
     container.appendChild(btn);
   });
@@ -1730,6 +2249,8 @@ function playCurrentChord() {
   const midi = buildChordMidi(appState.root, appState.quality, appState.inversion, 3);
   playMidiNotes(midi, { hold: getHoldSeconds(), asChord: true, restrictToWindow: false });
   el.chordDisplay.textContent = `${appState.root}${CHORDS[appState.quality].short} | ${appState.inversion} | Notes: ${midi.map(midiToNoteName).join(" - ")}`;
+  currentStudyContext = { type: "chord", root: appState.root, quality: appState.quality };
+  updateMobileTheoryReadout();
   trackRep("chords", `${appState.root} ${appState.quality}`);
 
   if (window.cadenceGame && window.cadenceGame.active) {
@@ -1763,6 +2284,10 @@ function normalizeSubdivision(value) {
 
 function getStepSeconds() {
   return (60 / appState.tempoBpm) * appState.subdivision;
+}
+
+function getPracticeTempoBpm() {
+  return clampTempoBpm(appState.tempoBpm);
 }
 
 function setTempoBpm(nextTempo) {
@@ -1841,8 +2366,11 @@ function setRootContext(root) {
   if (el.keySelect) el.keySelect.value = normalizedRoot;
   if (el.conceptKeySelect) el.conceptKeySelect.value = normalizedRoot;
   if (el.rootSelect) el.rootSelect.value = normalizedRoot;
+  if (el.scaleRootSelect) el.scaleRootSelect.value = normalizedRoot;
+  if (el.arpRootSelect) el.arpRootSelect.value = normalizedRoot;
   updateButtonActiveState(el.rootBtnGroup, appState.root);
   renderActivePaletteTable();
+  syncPaletteLearningPanels();
   renderProgressionStrip();
   renderCadenceStrip();
   renderPersonalizedSequence();
@@ -1854,6 +2382,7 @@ function setRootContext(root) {
     markChordTableCell(appState.root, appState.quality);
   }
   renderProgressionPalette();
+  renderChordDictionaryPanel();
   renderExploreLabs();
   // Refresh Circle of Fifths / Cadences mode if active
   if (appState.chordMode === "circle") {
@@ -1863,6 +2392,7 @@ function setRootContext(root) {
     renderCadenceCatalog();
     updateChordModeTitle();
   }
+  updateMobileTheoryReadout();
 }
 
 function renderPaletteTabButtons() {
@@ -1891,37 +2421,143 @@ function setPaletteTab(tab) {
   appState.paletteTab = tab;
   stopHarmonyExploration({ withResolution: false, clearLabel: true });
   cancelPaletteSequence();
+  if (tab === "scales") {
+    stopProgressionWorldLoop();
+    clearProgressionStep();
+  }
   renderPaletteTabButtons();
+  updateConsoleContextTitle();
   renderActivePaletteTable();
+  syncPaletteLearningPanels();
   updateExploreHarmonyUi();
+  updateMobileTheoryReadout();
+}
+
+function syncPaletteLearningPanels() {
+  const showPaletteMode = appState.chordMode === "palette";
+  const showProgressionPalette = showPaletteMode && appState.paletteTab === "chords";
+  const showScaleStudio = showPaletteMode && appState.paletteTab === "scales";
+  const showTeachingPanel = showPaletteMode && Boolean(PALETTE_TEACHING_CONTENT[appState.paletteTab]);
+  el.progressionPalettePanel?.classList.toggle("is-hidden", !showProgressionPalette);
+  el.flashCardPanel?.classList.toggle("is-hidden", !showProgressionPalette);
+  el.chordDictionaryPanel?.classList.toggle("is-hidden", !showProgressionPalette);
+  el.scaleStudioPanel?.classList.toggle("is-hidden", !showScaleStudio);
+  el.paletteTeachingPanel?.classList.toggle("is-hidden", !showTeachingPanel);
+  if (showTeachingPanel) {
+    renderPaletteTeachingPanel(appState.paletteTab);
+  }
+}
+
+function renderPaletteTeachingPanel(paletteTab) {
+  if (!el.paletteTeachingPanel) return;
+  const content = PALETTE_TEACHING_CONTENT[paletteTab];
+  if (!content) {
+    el.paletteTeachingPanel.innerHTML = "";
+    return;
+  }
+  const keyLabel = currentKeyDisplayName();
+  const replacements = getPaletteTeachingReplacements();
+  const fillKey = (text) => String(text || "").replace(/\{\{(\w+)\}\}/g, (_match, key) => replacements[key] || "");
+  const compareHtml = Array.isArray(content.compare) && content.compare.length
+    ? `
+      <div class="palette-teaching-compare" aria-label="Compare sounds">
+        ${content.compare.map((item) => `
+          <section>
+            <span>${escapeHtml(fillKey(item.label))}</span>
+            <p>${escapeHtml(fillKey(item.body))}</p>
+          </section>
+        `).join("")}
+      </div>
+    `
+    : "";
+  el.paletteTeachingPanel.innerHTML = `
+    <div class="palette-teaching-head">
+      <div>
+        <p class="eyebrow">${escapeHtml(content.eyebrow)}</p>
+        <h3>${escapeHtml(fillKey(content.title))}</h3>
+        <p>${escapeHtml(fillKey(content.lead))}</p>
+      </div>
+      <div class="palette-teaching-chips" aria-label="Concept tags">
+        ${content.chips.map((chip) => `<span>${escapeHtml(chip)}</span>`).join("")}
+      </div>
+    </div>
+    <div class="palette-teaching-focus">
+      <span>${escapeHtml(fillKey(content.focusLabel))}</span>
+      <p>${escapeHtml(fillKey(content.focusText))}</p>
+    </div>
+    ${compareHtml}
+    <div class="palette-teaching-grid">
+      ${content.cards.map((card) => `
+        <section>
+          <span>${escapeHtml(fillKey(card.label))}</span>
+          <p>${escapeHtml(fillKey(card.body))}</p>
+        </section>
+      `).join("")}
+    </div>
+    <div class="palette-teaching-transfer">
+      <p>${escapeHtml(fillKey(content.footer))}</p>
+    </div>
+  `;
+}
+
+function getPaletteTeachingReplacements() {
+  const keyLabel = currentKeyDisplayName();
+  const key = normalizePitchClass(el.keySelect?.value || appState.root || "C");
+  const keyIndex = NOTES.indexOf(key);
+  const noteAt = (semitone, preferFlat = false) => {
+    const note = NOTES[(keyIndex + semitone + 120) % 12];
+    return displayPitchClass(note, { preferFlat });
+  };
+  return {
+    key: keyLabel,
+    majorSecond: noteAt(2, false),
+    phrygianSecond: noteAt(1, true),
+    majorFourth: noteAt(5, false),
+    minorSixth: noteAt(8, true),
+    dorianSixth: noteAt(9, false),
+    lydianFourth: noteAt(6, false),
+    majorSeventh: noteAt(11, false),
+    mixolydianSeventh: noteAt(10, true)
+  };
 }
 
 function renderActivePaletteTable() {
   if (appState.paletteTab === "scales") {
     renderScalarPaletteTable("scales");
+    updateMobileTheoryReadout();
     return;
   }
   if (appState.paletteTab === "arpeggios") {
     renderArpeggioTable();
+    updateMobileTheoryReadout();
     return;
   }
   if (appState.paletteTab === "modes") {
     renderScalarPaletteTable("modes");
+    updateMobileTheoryReadout();
     return;
   }
   if (appState.paletteTab === "pentatonic") {
     renderScalarPaletteTable("pentatonic");
+    updateMobileTheoryReadout();
     return;
   }
   if (appState.paletteTab === "color") {
     renderScalarPaletteTable("color");
+    updateMobileTheoryReadout();
     return;
   }
   if (isHarmonicPaletteTab(appState.paletteTab)) {
     renderHarmonicPaletteTable(appState.paletteTab);
+    updateMobileTheoryReadout();
     return;
   }
   renderChordTable();
+  updateMobileTheoryReadout();
+}
+
+function updateMobileTheoryReadout() {
+  // Kept as a compatibility hook for existing render/event paths.
 }
 
 /* ── Chord Mode (Dropdown) Switching ── */
@@ -1999,6 +2635,27 @@ function playCircleOfFifthsSelection(root, quality = "major") {
   }
 }
 
+function openChordDecoderFromCircle() {
+  setMode("theory");
+  window.setTimeout(() => {
+    const decoderPanel = document.querySelector(".decoder-study-wheel");
+    if (!decoderPanel) return;
+    const keyboardDock = document.querySelector(".keyboard-dock");
+    const stickyOffset = keyboardDock?.getBoundingClientRect().height || 0;
+    const targetTop = Math.max(0, decoderPanel.getBoundingClientRect().top + window.scrollY - stickyOffset - 16);
+    window.scrollTo({
+      top: targetTop,
+      behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth"
+    });
+    decoderPanel.classList.remove("decoder-shortcut-focus");
+    void decoderPanel.offsetWidth;
+    decoderPanel.classList.add("decoder-shortcut-focus");
+    window.setTimeout(() => {
+      decoderPanel.classList.remove("decoder-shortcut-focus");
+    }, 1200);
+  }, 120);
+}
+
 function setChordMode(mode) {
   if (!["palette", "circle", "cadences"].includes(mode)) return;
   const isModeChange = appState.chordMode !== mode;
@@ -2022,13 +2679,13 @@ function playChordModeGlissando(fromMode, toMode) {
   lastChordModeGlissAtMs = nowMs;
 
   const root = el.keySelect?.value || appState.root || "C";
-  const rootMidi = midiForPitchClass(root, 5);
+  const rootMidi = midiForPitchClass(root, 4);
   const ascending = toIndex > fromIndex;
-  const intervals = ascending ? [0, 2, 4, 7, 12] : [12, 9, 7, 4, 0];
+  const intervals = ascending ? [0, 4, 7, 12] : [12, 7, 4, 0];
   playMidiNotes(intervals.map((interval) => rootMidi + interval), {
     hold: CHORD_MODE_GLISS_HOLD_SECONDS,
     asChord: false,
-    velocity: 0.58,
+    velocity: CHORD_MODE_GLISS_VELOCITY,
     restrictToWindow: false,
     sequenceSpacingSeconds: CHORD_MODE_GLISS_SPACING_SECONDS,
     highlight: false
@@ -2045,6 +2702,7 @@ function applyChordMode(mode) {
       btn.setAttribute("aria-selected", isActive ? "true" : "false");
     });
   }
+  updateConsoleContextTitle();
 
   // Toggle visibility of the three views
   const showPalette = mode === "palette";
@@ -2053,7 +2711,7 @@ function applyChordMode(mode) {
 
   if (el.paletteTabSwitch) el.paletteTabSwitch.classList.toggle("is-hidden", !showPalette);
   if (el.paletteTableWrap) el.paletteTableWrap.classList.toggle("is-hidden", !showPalette);
-  if (el.progressionPalettePanel) el.progressionPalettePanel.classList.toggle("is-hidden", !showPalette);
+  syncPaletteLearningPanels();
   // exploreHarmonyControl removed
 
   if (el.circleOfFifthsContainer) el.circleOfFifthsContainer.classList.toggle("is-hidden", !showCircle);
@@ -2064,7 +2722,19 @@ function applyChordMode(mode) {
 
   // Render the active view
   if (showCircle) renderCircleOfFifths();
-  if (showCadences) renderCadenceCatalog();
+  if (showCadences) {
+    renderCadenceCatalog();
+    syncCoachThreadForCadences();
+  }
+}
+
+function updateConsoleContextTitle() {
+  if (!el.consoleContextTitle) return;
+  if (appState.chordMode === "palette") {
+    el.consoleContextTitle.textContent = PALETTE_CONTEXT_TITLES[appState.paletteTab] || PALETTE_CONTEXT_TITLES.chords;
+    return;
+  }
+  el.consoleContextTitle.textContent = CHORD_MODE_CONTEXT_TITLES[appState.chordMode] || CHORD_MODE_CONTEXT_TITLES.palette;
 }
 
 function runChordModeTransition(updateView) {
@@ -2123,6 +2793,10 @@ function getChordModeViewSurfaces() {
     el.paletteTabSwitch,
     el.paletteTableWrap,
     el.progressionPalettePanel,
+    el.flashCardPanel,
+    el.chordDictionaryPanel,
+    el.scaleStudioPanel,
+    el.paletteTeachingPanel,
     el.circleOfFifthsContainer,
     el.cadenceModePanel,
   ].filter(Boolean);
@@ -2182,6 +2856,7 @@ function removeChordModeTransitionGhost(consolePanel) {
 function updateChordModeTitle() {
   if (!el.chordTableTitle) return;
   const key = el.keySelect ? el.keySelect.value : "C";
+  el.chordTableTitle.classList.toggle("is-context-chip", appState.chordMode === "circle" || appState.chordMode === "cadences");
   if (appState.chordMode === "palette") {
     // Title is set by the individual palette renderers — leave it alone
     return;
@@ -2189,7 +2864,7 @@ function updateChordModeTitle() {
   if (appState.chordMode === "circle") {
     el.chordTableTitle.textContent = `— Key of ${cofMajorEntryForKey(key).label}`;
   } else if (appState.chordMode === "cadences") {
-    el.chordTableTitle.textContent = `in ${key}`;
+    el.chordTableTitle.textContent = `Key: ${key}`;
   }
 }
 
@@ -2480,11 +3155,110 @@ const MODE_CADENCE_TEMPLATES = {
   7: []
 };
 
+const MODAL_CADENCE_MODE_NAMES = {
+  1: "Ionian",
+  2: "Dorian",
+  3: "Phrygian",
+  4: "Lydian",
+  5: "Mixolydian",
+  6: "Aeolian",
+  7: "Locrian"
+};
+
 function generateModalCadences(key, mode) {
   const templates = MODE_CADENCE_TEMPLATES[mode] || [];
   return templates.map(template => {
-    return template.map(step => buildModalDiatonicChord(key, mode, step.deg, step.q || null));
+    const cadence = template.map(step => buildModalDiatonicChord(key, mode, step.deg, step.q || null));
+    return applyVoiceLeadingToProgressionChords(cadence, CADENCE_VOICE_LED_START_OCTAVE);
   });
+}
+
+function buildCadenceStudyContext(cadence, key, mode) {
+  const sequence = Array.isArray(cadence) ? cadence.map((chord) => chord.symbol).join(" to ") : "";
+  return {
+    type: "cadence",
+    key,
+    mode,
+    name: sequence || `Mode ${mode} cadence`,
+    summary: sequence ? `${sequence} in ${key}` : `Cadences in ${key}`
+  };
+}
+
+function buildCadenceInsight(cadence, key, mode) {
+  if (!Array.isArray(cadence) || !cadence.length) {
+    return {
+      kicker: `Mode ${mode} - ${MODAL_CADENCE_MODE_NAMES[mode] || "modal"} cadence lab`,
+      title: "No stable ending here",
+      body: "Locrian has a diminished home chord, so it does not give beginners the same settled landing that the other modes do."
+    };
+  }
+
+  const sequence = cadence.map((chord) => chord.symbol).join(" -> ");
+  const degrees = cadence.map((chord) => chord.degreeLabel).join("-");
+  const hasDominant = cadence.some((chord) => chord.degree === 4 || chord.quality === "dom7");
+  const hasSubdominant = cadence.some((chord) => chord.degree === 3);
+  const hasDiminished = cadence.some((chord) => chord.quality === "diminished");
+  const hasSuspension = cadence.some((chord) => String(chord.quality || "").includes("sus"));
+  const hasBorrowedMinor = cadence.some((chord) => chord.degree === 3 && chord.quality === "minor");
+  const first = cadence[0];
+
+  if (hasDiminished) {
+    return {
+      kicker: `${sequence} | degrees ${degrees}`,
+      title: "Diminished tension into home",
+      body: `The diminished chord sounds unstable on purpose, then the dominant points toward ${key}, and the final chord releases the pressure.`
+    };
+  }
+  if (hasSuspension) {
+    return {
+      kicker: `${sequence} | degrees ${degrees}`,
+      title: "Suspension, then release",
+      body: "The suspended chord delays the normal chord tone, so the cadence feels like it is holding its breath before it lands."
+    };
+  }
+  if (hasBorrowedMinor) {
+    return {
+      kicker: `${sequence} | degrees ${degrees}`,
+      title: "Borrowed color before the landing",
+      body: `The minor iv color darkens the approach, then the return to ${key} feels warmer because one note changes back.`
+    };
+  }
+  if (hasSubdominant && hasDominant) {
+    return {
+      kicker: `${sequence} | degrees ${degrees}`,
+      title: "Away, tension, home",
+      body: `The first chord steps away from ${key}, the dominant creates expectation, and the final chord tells your ear the phrase is finished.`
+    };
+  }
+  if (first?.degree === 3) {
+    return {
+      kicker: `${sequence} | degrees ${degrees}`,
+      title: "Amen-style landing",
+      body: `The IV-to-I motion feels settled without much bite. It is the soft, hymn-like way to say: we are home in ${key}.`
+    };
+  }
+  if (hasDominant) {
+    return {
+      kicker: `${sequence} | degrees ${degrees}`,
+      title: "Dominant pull",
+      body: `The chord before home wants to resolve, so the final ${key} chord sounds like the answer to a question.`
+    };
+  }
+  return {
+    kicker: `${sequence} | degrees ${degrees}`,
+    title: "Modal color landing",
+    body: `This ending shows the color of ${MODAL_CADENCE_MODE_NAMES[mode] || `Mode ${mode}`}: a short move away, then a clear return to ${key}.`
+  };
+}
+
+function renderCadenceInsight(cadence, key, mode) {
+  if (!el.cadenceInsightPanel) return;
+  const insight = buildCadenceInsight(cadence, key, mode);
+  el.cadenceInsightPanel.innerHTML = `
+    <span class="cadence-insight-kicker">${escapeHtml(insight.kicker)}</span>
+    <strong>${escapeHtml(insight.title)}</strong>
+    <p>${escapeHtml(insight.body)}</p>
+  `;
 }
 
 function renderCadenceCatalog() {
@@ -2510,13 +3284,23 @@ function renderCadenceCatalog() {
         <p class="cadence-empty-sub">The diminished tonic prevents stable cadential resolution.</p>
       </div>
     `;
+    renderCadenceInsight(null, key, mode);
+    currentStudyContext = buildCadenceStudyContext(null, key, mode);
     return;
   }
+
+  currentStudyContext = buildCadenceStudyContext(cadences[0], key, mode);
+  renderCadenceInsight(cadences[0], key, mode);
 
   // Build grid: 4 cadences per visual row
   let html = '<div class="cadence-row-wrap">';
   cadences.forEach((cadence, cadIdx) => {
-    html += `<div class="cadence-sequence" data-cadence-idx="${cadIdx}">`;
+    const sequenceLabel = cadence.map((chord) => chord.symbol).join(" to ");
+    html += `<div class="cadence-sequence" data-cadence-idx="${cadIdx}">
+      <button class="cadence-play-sequence" type="button" data-cadence-play="${cadIdx}"
+        aria-label="Play cadence ${escapeHtml(sequenceLabel)}" title="Play full cadence">
+        <span aria-hidden="true">▶</span>
+      </button>`;
     cadence.forEach((chord, chordIdx) => {
       const isTonic = chordIdx === cadence.length - 1;
       const cls = `cadence-cell${isTonic ? ' cadence-tonic' : ''}`;
@@ -2539,30 +3323,47 @@ function renderCadenceCatalog() {
       const chIdx = parseInt(cell.dataset.chordIdx);
       const chord = cadences[cIdx]?.[chIdx];
       if (chord) {
+        renderCadenceInsight(cadences[cIdx], key, mode);
+        currentStudyContext = buildCadenceStudyContext(cadences[cIdx], key, mode);
         playMidiNotes(chord.midi, { hold: getHoldSeconds(), asChord: true, restrictToWindow: false });
       }
     });
   });
 
   // Wire sequence clicks (play full cadence) — on the sequence container
+  el.cadenceGrid.querySelectorAll('.cadence-play-sequence').forEach(button => {
+    button.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const cIdx = parseInt(button.dataset.cadencePlay);
+      const sequence = button.closest('.cadence-sequence');
+      const cadence = cadences[cIdx];
+      await playModalCadenceSequence(sequence, cadence, key, mode);
+    });
+  });
+
   el.cadenceGrid.querySelectorAll('.cadence-sequence').forEach(seq => {
     seq.addEventListener('click', async (e) => {
       // Only play sequence if clicking the background, not a cell
-      if (e.target.closest('.cadence-cell')) return;
+      if (e.target.closest('.cadence-cell, .cadence-play-sequence')) return;
       const cIdx = parseInt(seq.dataset.cadenceIdx);
       const cadence = cadences[cIdx];
-      if (!cadence) return;
-      const hold = getHoldSeconds();
-      // Highlight sequence
-      seq.classList.add('playing');
-      for (let i = 0; i < cadence.length; i++) {
-        playMidiNotes(cadence[i].midi, { hold, asChord: true, restrictToWindow: false });
-        await wait(Math.max(220, hold * 560));
-      }
-      seq.classList.remove('playing');
-      trackRep("progressions", `Mode${mode} ${key} cadence`);
+      await playModalCadenceSequence(seq, cadence, key, mode);
     });
   });
+}
+
+async function playModalCadenceSequence(sequenceEl, cadence, key, mode) {
+  if (!sequenceEl || !Array.isArray(cadence) || cadence.length === 0) return;
+  const hold = getHoldSeconds();
+  renderCadenceInsight(cadence, key, mode);
+  currentStudyContext = buildCadenceStudyContext(cadence, key, mode);
+  sequenceEl.classList.add('playing');
+  for (let i = 0; i < cadence.length; i++) {
+    playMidiNotes(cadence[i].midi, { hold, asChord: true, restrictToWindow: false });
+    await wait(Math.max(220, hold * 560));
+  }
+  sequenceEl.classList.remove('playing');
+  trackRep("progressions", `Mode${mode} ${key} cadence`);
 }
 
 function openKeyCenterDrawer() {
@@ -2744,6 +3545,10 @@ function bindEvents() {
     });
   }
 
+  if (el.cofDecoderShortcut) {
+    el.cofDecoderShortcut.addEventListener("click", openChordDecoderFromCircle);
+  }
+
   if (el.cadenceModeButtons) {
     el.cadenceModeButtons.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-cadence-mode]");
@@ -2756,6 +3561,7 @@ function bindEvents() {
   // Explore harmony removed
 
   el.playProgressionBtn.addEventListener("click", async () => {
+    stopProgressionWorldLoop();
     const context = getProgressionPaletteContext();
     const voicingMode = getProgressionVoicingMode();
     const progression = buildProgressionChords(context, el.progressionSelect.value, voicingMode);
@@ -2779,13 +3585,139 @@ function bindEvents() {
     });
   }
 
+  if (el.flashCardPanel) {
+    el.flashCardPanel.addEventListener("click", (event) => {
+      const testButton = event.target.closest("button[data-flash-test]");
+      if (testButton) {
+        flashCardState.test = testButton.dataset.flashTest || "ear";
+        flashCardState.flipped = false;
+        renderFlashCardPanel();
+        return;
+      }
+
+      const actionButton = event.target.closest("button[data-flash-action]");
+      if (!actionButton) return;
+      const action = actionButton.dataset.flashAction;
+      if (action === "play") {
+        void playFlashCardCadence();
+      }
+      if (action === "flip") {
+        flashCardState.flipped = !flashCardState.flipped;
+        renderFlashCardPanel();
+      }
+    });
+  }
+
+  if (el.chordDictionaryPanel) {
+    const handleDictionaryHoldStart = (event) => {
+      const qualityButton = event.target.closest("button[data-dictionary-quality]");
+      if (!qualityButton || !el.chordDictionaryPanel.contains(qualityButton)) return;
+      startChordDictionaryHoldPreview(qualityButton);
+    };
+
+    el.chordDictionaryPanel.addEventListener("pointerdown", handleDictionaryHoldStart);
+    el.chordDictionaryPanel.addEventListener("mousedown", handleDictionaryHoldStart);
+    el.chordDictionaryPanel.addEventListener("touchstart", handleDictionaryHoldStart, { passive: true });
+
+    ["pointerup", "pointercancel", "pointerleave", "mouseup", "mouseleave", "touchend", "touchcancel"].forEach((eventName) => {
+      el.chordDictionaryPanel.addEventListener(eventName, () => {
+        if (chordDictionaryHoldButton) clearChordDictionaryHoldPreview();
+      });
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (chordDictionaryHoldButton) clearChordDictionaryHoldPreview();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (chordDictionaryHoldButton) clearChordDictionaryHoldPreview();
+    });
+
+    window.addEventListener("touchend", () => {
+      if (chordDictionaryHoldButton) clearChordDictionaryHoldPreview();
+    });
+
+    window.addEventListener("blur", () => {
+      if (chordDictionaryHoldButton) clearChordDictionaryHoldPreview();
+    });
+
+    el.chordDictionaryPanel.addEventListener("keydown", (event) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      const qualityButton = event.target.closest("button[data-dictionary-quality]");
+      if (!qualityButton || chordDictionaryHoldButton === qualityButton) return;
+      startChordDictionaryHoldPreview(qualityButton);
+    });
+
+    el.chordDictionaryPanel.addEventListener("keyup", (event) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      if (chordDictionaryHoldButton) clearChordDictionaryHoldPreview();
+    });
+
+    el.chordDictionaryPanel.addEventListener("click", (event) => {
+      const qualityButton = event.target.closest("button[data-dictionary-quality]");
+      if (qualityButton) {
+        const quality = qualityButton.dataset.dictionaryQuality;
+        if (!CHORDS[quality]) return;
+        appState.quality = quality;
+        if (el.qualitySelect) el.qualitySelect.value = quality;
+        updateButtonActiveState(el.qualityBtnGroup, quality);
+        markChordTableCell(appState.root, quality);
+        setProgressionPaletteFocus(appState.root, quality, "chord");
+        currentStudyContext = { type: "chord", root: appState.root, quality };
+        renderProgressionPalette();
+        renderChordDictionaryPanel();
+        updateMobileTheoryReadout();
+        playChordDictionaryEntry(quality);
+        return;
+      }
+
+      const actionButton = event.target.closest("button[data-dictionary-action]");
+      if (!actionButton) return;
+      if (actionButton.dataset.dictionaryAction === "play") {
+        playChordDictionaryEntry(appState.quality);
+      }
+    });
+
+    const handleDictionaryHoverStart = (event) => {
+      const qualityButton = event.target.closest("button[data-dictionary-quality]");
+      if (!qualityButton || !el.chordDictionaryPanel.contains(qualityButton)) return;
+      queueChordDictionaryTheoryToast(qualityButton);
+    };
+
+    const handleDictionaryHoverEnd = (event) => {
+      const qualityButton = event.target.closest("button[data-dictionary-quality]");
+      if (!qualityButton) return;
+      if (event.relatedTarget && qualityButton.contains(event.relatedTarget)) return;
+      clearChordDictionaryTheoryToast(true);
+    };
+
+    el.chordDictionaryPanel.addEventListener("pointerover", handleDictionaryHoverStart);
+    el.chordDictionaryPanel.addEventListener("mouseover", handleDictionaryHoverStart);
+    el.chordDictionaryPanel.addEventListener("pointerout", handleDictionaryHoverEnd);
+    el.chordDictionaryPanel.addEventListener("mouseout", handleDictionaryHoverEnd);
+
+    el.chordDictionaryPanel.addEventListener("focusin", (event) => {
+      const qualityButton = event.target.closest("button[data-dictionary-quality]");
+      if (!qualityButton) return;
+      queueChordDictionaryTheoryToast(qualityButton, 360);
+    });
+
+    el.chordDictionaryPanel.addEventListener("focusout", (event) => {
+      const qualityButton = event.target.closest("button[data-dictionary-quality]");
+      if (!qualityButton) return;
+      clearChordDictionaryTheoryToast(true);
+    });
+  }
+
   if (el.progressionPaletteTabs) {
     el.progressionPaletteTabs.addEventListener("click", (event) => {
       const tab = event.target.closest("button[data-progression-group]");
       if (!tab) return;
       activeProgressionPaletteGroupId = tab.dataset.progressionGroup || "pop";
+      activeProgressionPaletteItemName = "";
       progressionPalettePlayToken += 1;
       clearProgressionStep();
+      stopProgressionWorldLoop();
       renderProgressionPalette();
     });
   }
@@ -2794,6 +3726,7 @@ function bindEvents() {
     el.progressionVoicingSelect.addEventListener("change", () => {
       progressionPalettePlayToken += 1;
       clearProgressionStep();
+      stopProgressionWorldLoop();
       renderProgressionStrip();
       renderProgressionPalette();
     });
@@ -2803,7 +3736,22 @@ function bindEvents() {
     el.progressionStyleSelect.addEventListener("change", () => {
       progressionPalettePlayToken += 1;
       clearProgressionStep();
+      stopProgressionWorldLoop();
       renderProgressionPalette();
+    });
+  }
+
+  if (el.progressionHandControl) {
+    syncProgressionHandControl();
+    el.progressionHandControl.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-progression-hand]");
+      if (!button) return;
+      progressionFingeringHand = normalizeProgressionFingeringHand(button.dataset.progressionHand);
+      progressionPalettePlayToken += 1;
+      clearProgressionStep();
+      clearKeyboardHighlights();
+      stopProgressionWorldLoop();
+      syncProgressionHandControl();
     });
   }
 
@@ -2879,6 +3827,12 @@ function bindEvents() {
     setRootContext(el.keySelect.value);
   });
 
+  if (el.scaleRootSelect) {
+    el.scaleRootSelect.addEventListener("change", () => {
+      setRootContext(el.scaleRootSelect.value);
+    });
+  }
+
   if (el.rootSelect) {
     el.rootSelect.addEventListener("change", () => {
       setRootContext(el.rootSelect.value);
@@ -2893,6 +3847,7 @@ function bindEvents() {
       setProgressionPaletteFocus(appState.root, appState.quality, "chord");
       currentStudyContext = { type: "chord", root: appState.root, quality: appState.quality };
       renderProgressionPalette();
+      renderChordDictionaryPanel();
       renderExploreLabs();
     });
   }
@@ -2906,6 +3861,12 @@ function bindEvents() {
 
   el.progressionSelect.addEventListener("change", () => {
     currentStudyContext = { type: "progression", name: el.progressionSelect.value };
+    const paletteItem = findProgressionPaletteItem(el.progressionSelect.value);
+    if (paletteItem) {
+      activeProgressionPaletteItemName = paletteItem.name;
+      const group = findProgressionPaletteGroupForItem(paletteItem.name);
+      if (group) activeProgressionPaletteGroupId = group.id;
+    }
     renderProgressionStrip();
     renderProgressionPalette();
     renderPersonalizedSequence();
@@ -3019,6 +3980,8 @@ function bindEvents() {
     setProgressionPaletteFocus(root, quality, "chord");
     currentStudyContext = { type: "chord", root, quality, label };
     renderProgressionPalette();
+    renderChordDictionaryPanel();
+    updateMobileTheoryReadout();
     renderExploreLabs();
     highlightKeyboardHold(midi, false);
     showChordTransitionDiff(chordTransitionDiff);
@@ -3167,7 +4130,8 @@ function bindEvents() {
       const paletteRowId = trigger.dataset.paletteRowId;
       const paletteTab = trigger.dataset.paletteTab;
       if (paletteRowId && paletteTab && ["scales", "modes", "pentatonic", "color"].includes(paletteTab)) {
-        void playScalarPaletteRow(paletteTab, paletteRowId);
+        const direction = paletteTab === "scales" ? getScaleRowDirectionFromEvent(trigger, event) : "ascending";
+        void playScalarPaletteRow(paletteTab, paletteRowId, { direction });
         return;
       }
       if (paletteRowId && paletteTab && isHarmonicPaletteTab(paletteTab)) {
@@ -3222,6 +4186,7 @@ function bindEvents() {
       if (!rowId || !tab) return;
       currentStudyContext = { type: "scale", tab, rowId, note: scalarCell.dataset.scaleNote };
       renderNowStudyingPanel();
+      updateMobileTheoryReadout();
       void playScalarPaletteRow(tab, rowId);
       return;
     }
@@ -3271,8 +4236,9 @@ function bindEvents() {
     const patternKey = resolveScalePatternKey(el.scaleTypeSelect.value);
     const octaveCount = Math.max(1, Math.min(3, Number.parseInt(el.scaleOctaveSelect?.value || "1", 10) || 1));
     const scaleHand = el.scaleHandSelect?.value || "right";
+    const scaleDirection = el.scaleDirectionSelect?.value === "down" ? "down" : "up";
     const scaleMotion = el.scaleMotionSelect?.value || "parallel";
-    const plan = buildScalePlaybackPlan(root, patternKey, octaveCount, scaleHand, scaleMotion);
+    const plan = buildScalePlaybackPlan(root, patternKey, octaveCount, scaleHand, scaleMotion, scaleDirection);
     await playPatternScheduled({
       events: plan.events,
       showFingers: true,
@@ -3281,27 +4247,24 @@ function bindEvents() {
     });
     if (el.scaleOutput) {
       const octaveLabel = octaveCount === 1 ? "1 octave" : `${octaveCount} octaves`;
-      el.scaleOutput.textContent = `${root} ${scalePatternLabel(patternKey)} (${octaveLabel}, ${plan.label}) @ ${appState.tempoBpm}: ${plan.summary}`;
+      el.scaleOutput.textContent = `${root} ${scalePatternLabel(patternKey)} - ${octaveLabel}, ${plan.label} @ ${appState.tempoBpm}: ${plan.summary}`;
     }
     trackRep("scales", `${root} ${scalePatternLabel(patternKey)}`);
   });
 
   el.coachUseContextBtn.addEventListener("click", () => {
-    const cadenceName = getSelectedCadenceName();
-    const cadenceProfile = getCadenceProfile(cadenceName);
-    el.coachInput.value = [
-      `Key: ${el.keySelect.value}`,
-      `Progression: ${el.progressionSelect.value}`,
-      `Cadence: ${cadenceName}`,
-      `Cadence emotion: ${cadenceProfile.emotion}`,
-      `Chord focus: ${appState.root}${CHORDS[appState.quality].short}`,
-      `Arpeggio: ${el.arpRootSelect.value} ${el.arpTypeSelect.value}`,
-      `Scale: ${el.scaleRootSelect.value} ${scalePatternLabel(resolveScalePatternKey(el.scaleTypeSelect.value))}`,
-      `Learning mode: ${progress.labLearningMode === "play" ? "piano transfer" : "computer study / theory thinking"}`,
-      `Recent progress: chords ${progress.chordReps}, progressions ${progress.progressionReps}, scales ${progress.scaleReps}, arpeggios ${progress.arpeggioReps}`,
-      "Give a concise ADHD-friendly 12-minute session that works at a computer first, then offers an optional piano-transfer step."
-    ].join(" | ");
+    setCoachMinimized(false);
+    el.coachInput.value = buildCoachContextQuestion();
+    el.coachInput.focus();
   });
+
+  if (el.coachQuickPrompts) {
+    el.coachQuickPrompts.addEventListener("click", (event) => {
+      const promptButton = event.target.closest("button[data-coach-prompt]");
+      if (!promptButton) return;
+      applyCoachQuickPrompt(promptButton.dataset.coachPrompt);
+    });
+  }
 
   initializeCoachThreads();
 
@@ -3318,9 +4281,32 @@ function bindEvents() {
 
   if (el.coachNewThreadBtn) {
     el.coachNewThreadBtn.addEventListener("click", () => {
+      setCoachMinimized(false);
       createCoachThread();
       renderCoachThreadPills();
       renderCoachMessages();
+    });
+  }
+
+  if (el.coachBoardToggleBtn) {
+    el.coachBoardToggleBtn.addEventListener("click", () => {
+      setCoachMinimized(false);
+      setCoachBoardVisible(!coachState.isBoardVisible);
+    });
+  }
+
+  if (el.coachReturnFocusBtn) {
+    el.coachReturnFocusBtn.addEventListener("click", () => {
+      returnToCoachFromLesson();
+    });
+  }
+
+  if (el.coachMinimizeBtn) {
+    el.coachMinimizeBtn.addEventListener("click", () => {
+      setCoachMinimized(!coachState.isMinimized);
+      if (!coachState.isMinimized && el.coachInput) {
+        el.coachInput.focus();
+      }
     });
   }
 
@@ -3335,6 +4321,12 @@ function bindEvents() {
   // Deep-link click delegation — registered once here, not inside renderCoachMessages.
   if (el.coachMessages) {
     el.coachMessages.addEventListener("click", (e) => {
+      const starter = e.target.closest(".coach-starter-question");
+      if (starter) {
+        e.preventDefault();
+        submitCoachStarterQuestion(starter.dataset.question || starter.textContent);
+        return;
+      }
       const link = e.target.closest(".coach-deep-link");
       if (!link) return;
       e.preventDefault();
@@ -3462,7 +4454,7 @@ function bindEvents() {
       theoryState.activeRunLessonId = "";
       theoryState.runKeyboardPresses = 0;
       const lessons = getTheoryLessonsForTrack(theoryState.trackId);
-      theoryState.lessonId = lessons[0]?.id || "";
+      theoryState.lessonId = getDefaultTheoryLessonId(theoryState.trackId, lessons);
       renderTheoryLessonList();
       renderTheoryLessonDetail();
     });
@@ -3508,6 +4500,19 @@ function bindEvents() {
   if (el.theoryPlayExampleBtn) {
     el.theoryPlayExampleBtn.addEventListener("click", () => {
       void playGuidedTheoryExample();
+    });
+  }
+
+  if (el.theoryInfographic) {
+    el.theoryInfographic.addEventListener("click", (event) => {
+      const compareButton = event.target.closest("button[data-felt-compare]");
+      if (compareButton) {
+        void playFeltGrammarComparison();
+        return;
+      }
+      const button = event.target.closest("button[data-felt-example]");
+      if (!button) return;
+      void playFeltGrammarExampleById(button.dataset.feltExample);
     });
   }
 
@@ -4414,17 +5419,23 @@ function renderScalarPaletteTable(paletteTab) {
   wireCornerKeyButton();
 
   el.chordTableBody.innerHTML = config.rows.map((row, rowIndex) => {
+    const rowPreferFlat = row.preferFlats === true ? true : preferFlat;
     const ascending = buildAscendingScaleMidiFromIntervals(key, row.intervals, 3, true);
     const displayMidi = ascending.slice(0, PALETTE_SCALAR_COLUMN_DEGREES.length);
     const displayNotes = ascending
       .slice(0, PALETTE_SCALAR_COLUMN_DEGREES.length)
       .map((midi) => pitchClassFromMidi(midi));
     const cells = PALETTE_SCALAR_COLUMN_DEGREES.map((_, idx) => {
-      const label = displayPitchClass(displayNotes[idx] || "", { preferFlat });
+      const label = displayPitchClass(displayNotes[idx] || "", { preferFlat: rowPreferFlat });
       const midi = Number.isFinite(displayMidi[idx]) ? displayMidi[idx] : "";
       return `<td data-scale-note="${label}" data-scale-midi="${midi}">${label}</td>`;
     }).join("");
-    return `<tr data-row-index="${rowIndex}"><th scope="row" class="row-label"><button type="button" class="axis-play-btn axis-play-row" data-row-index="${rowIndex}" data-row-name="${row.name}" data-palette-row-id="${row.id}" data-palette-tab="${paletteTab}">${row.name}</button></th>${cells}</tr>`;
+    const splitHint = paletteTab === "scales"
+      ? `<span class="scale-row-split-cue scale-row-split-cue-left" aria-hidden="true">↓</span><span class="scale-row-name">${row.name}</span><span class="scale-row-split-cue scale-row-split-cue-right" aria-hidden="true">↑</span>`
+      : row.name;
+    const title = paletteTab === "scales" ? `${row.name}: left side plays high to low, right side plays low to high` : row.name;
+    const rowButtonClass = paletteTab === "scales" ? "axis-play-btn axis-play-row scalar-row-play-btn" : "axis-play-btn axis-play-row";
+    return `<tr data-row-index="${rowIndex}"><th scope="row" class="row-label"><button type="button" class="${rowButtonClass}" data-row-index="${rowIndex}" data-row-name="${row.name}" data-palette-row-id="${row.id}" data-palette-tab="${paletteTab}" title="${escapeHtml(title)}">${splitHint}</button></th>${cells}</tr>`;
   }).join("");
   clearChordTableSelection();
 }
@@ -5005,14 +6016,26 @@ async function playScalarPaletteCellSequence(cells, label) {
   trackRep("scales", label);
 }
 
-async function playScalarPaletteRow(paletteTab, rowId) {
+function getScaleRowDirectionFromEvent(trigger, event) {
+  if (!trigger || !event || typeof trigger.getBoundingClientRect !== "function") return "ascending";
+  const rect = trigger.getBoundingClientRect();
+  if (!rect.width) return "ascending";
+  const clickX = Number(event.clientX);
+  if (!Number.isFinite(clickX)) return "ascending";
+  return clickX < rect.left + rect.width / 2 ? "descending" : "ascending";
+}
+
+async function playScalarPaletteRow(paletteTab, rowId, options = {}) {
   const row = findScalarPaletteRow(paletteTab, rowId);
   if (!row) return;
   const key = el.keySelect.value;
   const rowButton = el.chordTableBody.querySelector(`.axis-play-row[data-palette-row-id="${row.id}"]`);
   const rowElement = rowButton?.closest("tr");
-  const cells = Array.from(rowElement?.querySelectorAll("td[data-scale-note]") || []);
-  await playScalarPaletteCellSequence(cells, `${row.name} in ${key}`);
+  let cells = Array.from(rowElement?.querySelectorAll("td[data-scale-note]") || []);
+  const direction = options.direction === "descending" ? "descending" : "ascending";
+  if (direction === "descending") cells = cells.reverse();
+  const directionLabel = direction === "descending" ? "high to low" : "low to high";
+  await playScalarPaletteCellSequence(cells, `${row.name} in ${key} (${directionLabel})`);
 }
 
 function buildTriadMidiFromQuality(root, quality, baseOctave = 3) {
@@ -7306,7 +8329,746 @@ function renderProgressionPalette() {
       </div>
     </section>
   `;
+  el.progressionPaletteGrid.querySelectorAll(".progression-card").forEach((card) => {
+    card.classList.toggle("is-active", card.dataset.progressionName === activeProgressionPaletteItemName);
+  });
+  renderFlashCardPanel();
+  updateMobileTheoryReadout();
 }
+
+function getFlashCardTestConfig() {
+  const base = FLASH_CARD_TESTS.find((item) => item.id === flashCardState.test) || FLASH_CARD_TESTS[0];
+  const drill = getActiveFlashCardDrill();
+  const chordCount = Array.isArray(drill.chords) ? drill.chords.length : 2;
+  if (chordCount <= 2) return base;
+  if (base.id === "ear") {
+    return {
+      ...base,
+      prompt: "Hear the progression. Name the chord path before flipping.",
+      frontLead: "Listen for where home starts, where it travels, and how the final chord changes the feeling."
+    };
+  }
+  if (base.id === "shape") {
+    return {
+      ...base,
+      prompt: "Read the chord shapes. Which progression is this?",
+      frontLead: "Track the bass roots and the shared notes before naming the full path."
+    };
+  }
+  return {
+    ...base,
+    prompt: "Read the staff. What progression is shown?",
+    frontLead: "Use the stacked notes and roman numerals to identify the chord path."
+  };
+}
+
+function getActiveFlashCardDrill() {
+  const selectedItem = activeProgressionPaletteItemName
+    ? findProgressionPaletteItem(activeProgressionPaletteItemName)
+    : null;
+  if (!selectedItem) return FLASH_CARD_DRILL;
+  const context = getProgressionPaletteContext();
+  const chords = buildProgressionPaletteChords(context, selectedItem, getProgressionVoicingMode());
+  return buildFlashCardDrillFromProgression(selectedItem, context, chords);
+}
+
+function progressionFlashCardRole(index, total, degree) {
+  if (index === 0) return "Start";
+  if (index === total - 1 && String(degree || "").includes("I")) return "Home";
+  if (index === total - 1) return "Landing";
+  return `Move ${index + 1}`;
+}
+
+function buildFlashCardDrillFromProgression(item, context, chords = []) {
+  const safeChords = Array.isArray(chords) && chords.length ? chords : FLASH_CARD_DRILL.chords;
+  const palette = ["#13a875", "#2d7bf6", "#9b5de5", "#f59e0b", "#ef476f", "#118ab2"];
+  const mappedChords = safeChords.map((chord, index) => ({
+    role: progressionFlashCardRole(index, safeChords.length, chord.degree),
+    degree: chord.degree || `Chord ${index + 1}`,
+    symbol: chord.symbol || chord.name || `Chord ${index + 1}`,
+    root: chord.root,
+    quality: chord.quality,
+    midi: chord.midi || [],
+    color: palette[index % palette.length]
+  }));
+  const symbols = mappedChords.map((chord) => chord.symbol).join(" -> ");
+  const degrees = mappedChords.map((chord) => chord.degree).join(" -> ");
+  const finalChord = mappedChords[mappedChords.length - 1];
+  return {
+    title: `${item.name} in ${context.label || context.root || "C"}`,
+    eyebrow: "Flash Card",
+    key: context.label || `${context.root || "C"} major`,
+    hand: "Progression",
+    setup: finalChord ? `Land on ${finalChord.symbol}` : "Hear the chord path",
+    cadence: degrees,
+    answer: symbols,
+    note: item.listenFor || item.theory || "Hear how each chord changes the pull toward home.",
+    playLabel: "Play progression",
+    trackLabel: `flash card ${context.label || context.root || "C"} ${item.name}`,
+    chords: mappedChords
+  };
+}
+
+function renderFlashCardPanel() {
+  if (!el.flashCardPanel) return;
+  const drill = getActiveFlashCardDrill();
+  const test = getFlashCardTestConfig();
+  const answerClass = flashCardState.flipped ? " is-answer" : "";
+  const playingClass = flashCardState.playing ? " is-playing" : "";
+  const flipLabel = flashCardState.flipped ? "Back to prompt" : "Show answer";
+  const playLabel = flashCardState.flipped ? "Play again" : (drill.playLabel || "Play cadence");
+  const showRomanLabels = flashCardState.flipped;
+
+  el.flashCardPanel.innerHTML = `
+    <div class="flash-card-head">
+      <div>
+        <p class="eyebrow">${escapeHtml(drill.eyebrow)}</p>
+        <h3>${escapeHtml(drill.title)}</h3>
+      </div>
+      <div class="flash-card-test-switch" role="tablist" aria-label="Flash card test focus">
+        ${FLASH_CARD_TESTS.map((item) => `
+          <button class="${item.id === test.id ? "active" : ""}" type="button" data-flash-test="${escapeHtml(item.id)}"
+            role="tab" aria-selected="${item.id === test.id ? "true" : "false"}">${escapeHtml(item.label)}</button>
+        `).join("")}
+      </div>
+    </div>
+    <article class="flash-card-stage${answerClass}${playingClass}" aria-live="polite">
+      <div class="flash-card-copy">
+        <span class="flash-card-kicker">${escapeHtml(drill.hand)} / ${escapeHtml(drill.key)}</span>
+        <h4>${escapeHtml(flashCardState.flipped ? drill.answer : test.prompt)}</h4>
+        <p>${escapeHtml(flashCardState.flipped ? drill.note : test.frontLead)}</p>
+      </div>
+      <div class="flash-card-study-grid">
+        <div class="flash-notation-wrap">
+          ${renderFlashCardNotation(drill, { showStaffLabels: false, showRomanLabels })}
+        </div>
+      </div>
+      <div class="flash-card-actions">
+        <button class="btn-primary" type="button" data-flash-action="play" ${flashCardState.playing ? "disabled" : ""}>${escapeHtml(playLabel)}</button>
+        <button class="btn-tonal" type="button" data-flash-action="flip">${escapeHtml(flipLabel)}</button>
+      </div>
+    </article>
+  `;
+  renderFlashCardNotationEngraving(drill, { showRomanLabels });
+}
+
+function renderFlashCardPianoForChord(chord, index, showNoteNames = true) {
+  const active = flashCardState.activeStep === index ? " is-active" : "";
+  const pitchClasses = new Set((chord.midi || []).map((midi) => midi % 12));
+  const noteNames = (chord.midi || []).map(midiToNoteName);
+  const whiteKeys = [
+    { note: "C", pc: 0 },
+    { note: "D", pc: 2 },
+    { note: "E", pc: 4 },
+    { note: "F", pc: 5 },
+    { note: "G", pc: 7 },
+    { note: "A", pc: 9 },
+    { note: "B", pc: 11 }
+  ];
+  const blackKeys = [
+    { note: "C#", pc: 1, left: 10.3 },
+    { note: "D#", pc: 3, left: 24.7 },
+    { note: "F#", pc: 6, left: 53.1 },
+    { note: "G#", pc: 8, left: 67.5 },
+    { note: "A#", pc: 10, left: 81.8 }
+  ];
+  return `
+    <section class="flash-chord-stack${active}" data-flash-step="${index}" style="--flash-accent: ${chord.color}">
+      <div class="flash-chord-step">
+        <span>${escapeHtml(chord.role)}</span>
+        <strong>${escapeHtml(showNoteNames ? chord.degree : `Chord ${index + 1}`)}</strong>
+      </div>
+      <div class="flash-mini-keyboard" aria-label="${escapeHtml(chord.role)} chord shape">
+        <div class="flash-white-keys">
+          ${whiteKeys.map((key) => `
+            <span class="flash-key flash-key-white${pitchClasses.has(key.pc) ? " is-lit" : ""}">
+              ${showNoteNames && pitchClasses.has(key.pc) ? `<em>${escapeHtml(key.note)}</em>` : ""}
+            </span>
+          `).join("")}
+        </div>
+        ${blackKeys.map((key) => `
+          <span class="flash-key flash-key-black${pitchClasses.has(key.pc) ? " is-lit" : ""}"
+            style="left: ${key.left}%">
+            ${showNoteNames && pitchClasses.has(key.pc) ? `<em>${escapeHtml(key.note)}</em>` : ""}
+          </span>
+        `).join("")}
+      </div>
+      <div class="flash-note-row">${escapeHtml(showNoteNames ? noteNames.join(" - ") : "listen first")}</div>
+    </section>
+  `;
+}
+
+function renderFlashCardNotation(drill, options = {}) {
+	  const showRomanLabels = options.showRomanLabels === true;
+	  return `
+	    <div class="flash-vexflow-score" data-flash-notation data-show-romans="${showRomanLabels ? "true" : "false"}"
+	      role="img" aria-label="Treble staff notation for ${escapeHtml(drill.answer)}"></div>
+	  `;
+	}
+
+function renderFlashCardNotationEngraving(drill, options = {}) {
+  const container = el.flashCardPanel?.querySelector("[data-flash-notation]");
+  if (!container) return;
+  renderVexflowChordScore(container, drill.chords, {
+	    ariaLabel: `Treble staff notation for ${drill.answer}`,
+	    caption: drill.setup,
+    labelMode: options.showRomanLabels ? "degree" : "step",
+    height: 192,
+    preferFlat: false,
+    activeIndex: flashCardState.activeStep
+  });
+}
+
+	function getVexFlowNamespace() {
+	  return window.VexFlow || window.Vex?.Flow || null;
+	}
+
+	function midiToVexflowKey(midi, preferFlat = false) {
+	  const sharpNames = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
+	  const flatNames = ["c", "db", "d", "eb", "e", "f", "gb", "g", "ab", "a", "bb", "b"];
+	  const pitchClass = ((midi % 12) + 12) % 12;
+	  const octave = Math.floor(midi / 12) - 1;
+	  return `${(preferFlat ? flatNames : sharpNames)[pitchClass]}/${octave}`;
+	}
+
+	function vexflowAccidentalForKey(key) {
+	  const pitch = String(key).split("/")[0] || "";
+	  if (pitch.includes("#")) return "#";
+	  if (pitch.length > 1 && pitch.includes("b")) return "b";
+	  return "";
+	}
+
+	function addVexflowAccidental(note, accidental, index, VF) {
+	  if (!accidental || !VF?.Accidental || !note?.addModifier) return;
+	  try {
+	    note.addModifier(new VF.Accidental(accidental), index);
+	    return;
+	  } catch (error) {
+	    try {
+	      note.addModifier(index, new VF.Accidental(accidental));
+	    } catch (nestedError) {
+	      // Accidentals are helpful, but the score should still render if the API shape changes.
+	    }
+	  }
+	}
+
+	function styleVexflowChordNote(note, color) {
+	  const style = {
+	    fillStyle: color || "#173760",
+	    strokeStyle: "#173760"
+	  };
+	  try {
+	    if (typeof note.setStyle === "function") note.setStyle(style);
+	    if (typeof note.setStemStyle === "function") note.setStemStyle({ strokeStyle: "#173760" });
+	    if (typeof note.setKeyStyle === "function") {
+	      (note.keys || []).forEach((unused, index) => note.setKeyStyle(index, style));
+	    }
+	  } catch (error) {
+	    // Styling is a progressive polish layer; VexFlow's default black engraving is acceptable.
+	  }
+	}
+
+	function createVexflowChordNote(chord, duration, options, VF) {
+	  const keys = (chord.midi || []).map((midi) => midiToVexflowKey(midi, options.preferFlat));
+	  const note = new VF.StaveNote({
+	    clef: "treble",
+	    keys,
+	    duration,
+	    auto_stem: true
+	  });
+	  keys.forEach((key, index) => addVexflowAccidental(note, vexflowAccidentalForKey(key), index, VF));
+	  styleVexflowChordNote(note, chord.color);
+	  return note;
+	}
+
+function addVexflowScoreText(svg, text, x, y, className, anchor = "middle") {
+  if (!svg || !text) return;
+  const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+	  label.setAttribute("x", String(x));
+	  label.setAttribute("y", String(y));
+	  label.setAttribute("text-anchor", anchor);
+	  label.setAttribute("class", className);
+  label.textContent = text;
+  svg.appendChild(label);
+}
+
+function addVexflowStepGlow(container, x, color, index, activeIndex) {
+  if (!container || !Number.isFinite(x)) return;
+  const glow = document.createElement("span");
+  glow.className = `vexflow-step-glow${index === activeIndex ? " is-active" : ""}`;
+  glow.style.left = `${Math.max(72, x)}px`;
+  glow.style.setProperty("--score-glow", color || "#2d7bf6");
+  container.appendChild(glow);
+}
+
+function diatonicLineForMidi(midi) {
+  const pitchClass = ((midi % 12) + 12) % 12;
+  const octave = Math.floor(midi / 12) - 1;
+  const letterIndexByPitch = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+  const trebleTopLineE5 = (5 * 7) + 2;
+  const value = (octave * 7) + letterIndexByPitch[pitchClass];
+  return (trebleTopLineE5 - value) * 0.5;
+}
+
+function getVexflowChordBounds(chord, x, stave) {
+  const midi = Array.isArray(chord?.midi) ? chord.midi.filter((note) => Number.isFinite(note)) : [];
+  const yValues = midi.map((note) => stave.getYForLine(diatonicLineForMidi(note)));
+  if (!yValues.length) {
+    const centerY = stave.getYForLine(3);
+    return { x: x - 18, y: centerY - 22, width: 42, height: 44 };
+  }
+  const minY = Math.min(...yValues);
+  const maxY = Math.max(...yValues);
+  return {
+    x: x - 22,
+    y: minY - 14,
+    width: 52,
+    height: Math.max(42, (maxY - minY) + 28)
+  };
+}
+
+function addVexflowSvgGlow(svg, chord, x, stave, color, index, activeIndex) {
+  if (!svg || !Number.isFinite(x) || !stave) return;
+  const bounds = getVexflowChordBounds(chord, x, stave);
+  const glow = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  glow.setAttribute("x", String(bounds.x));
+  glow.setAttribute("y", String(bounds.y));
+  glow.setAttribute("width", String(bounds.width));
+  glow.setAttribute("height", String(bounds.height));
+  glow.setAttribute("rx", "18");
+  glow.setAttribute("class", `vexflow-note-glow${index === activeIndex ? " is-active" : ""}`);
+  glow.style.setProperty("--score-glow", color || "#2d7bf6");
+  svg.insertBefore(glow, svg.firstChild);
+}
+
+function addVexflowMeasureLines(svg, noteXs, stave, height) {
+  if (!svg || !Array.isArray(noteXs) || noteXs.length < 2 || !stave) return;
+  const topY = stave.getYForLine(0);
+  const bottomY = stave.getYForLine(4);
+  const addLine = (x, className = "vexflow-measure-line") => {
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", String(x));
+    line.setAttribute("x2", String(x));
+    line.setAttribute("y1", String(topY));
+    line.setAttribute("y2", String(bottomY));
+    line.setAttribute("class", className);
+    svg.appendChild(line);
+  };
+  for (let i = 0; i < noteXs.length - 1; i += 1) {
+    addLine((noteXs[i] + noteXs[i + 1]) / 2);
+  }
+  const finalX = noteXs[noteXs.length - 1] + Math.min(40, Math.max(22, (noteXs[noteXs.length - 1] - noteXs[noteXs.length - 2]) / 2));
+  addLine(finalX, "vexflow-measure-line vexflow-final-barline");
+  addVexflowScoreText(svg, "||", finalX + 6, Math.max(44, height - 70), "vexflow-final-barline-mark", "start");
+}
+
+	function renderNotationFallback(container, chords, options = {}) {
+	  const noteRows = chords.map((chord, index) => {
+	    const label = options.labelMode === "degree" ? chord.degree : `Chord ${index + 1}`;
+	    const notes = (chord.midi || []).map(midiToNoteName).join(" - ");
+	    return `
+	      <span>
+	        <strong>${escapeHtml(label)}</strong>
+	        ${escapeHtml(notes)}
+	      </span>
+	    `;
+	  }).join("");
+	  container.innerHTML = `
+	    <div class="notation-fallback">
+	      ${noteRows}
+	      <em>Notation renderer loading</em>
+	    </div>
+	  `;
+	}
+
+	function renderVexflowChordScore(container, chords, options = {}) {
+	  const VF = getVexFlowNamespace();
+	  if (!container || !Array.isArray(chords) || !chords.length || !VF?.Renderer || !VF?.Stave || !VF?.StaveNote) {
+	    renderNotationFallback(container, chords || [], options);
+	    return false;
+	  }
+
+	  try {
+	    container.innerHTML = "";
+	    const rect = container.getBoundingClientRect();
+	    const width = Math.round(Math.max(340, Math.min(680, rect.width || container.parentElement?.getBoundingClientRect().width || 520)));
+	    const height = Math.round(options.height || 180);
+	    const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
+	    renderer.resize(width, height);
+	    const context = renderer.getContext();
+	    context.setFont("Arial", 10);
+	    const staveX = 20;
+	    const staveY = 48;
+	    const staveWidth = width - 40;
+	    const stave = new VF.Stave(staveX, staveY, staveWidth);
+	    stave.addClef("treble");
+	    stave.setContext(context).draw();
+
+	    const duration = chords.length === 1 ? "w" : chords.length <= 2 ? "h" : chords.length <= 4 ? "q" : "8";
+	    const notes = chords.map((chord) => createVexflowChordNote(chord, duration, options, VF));
+	    const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).setStrict(false);
+	    voice.addTickables(notes);
+	    new VF.Formatter().joinVoices([voice]).format([voice], Math.max(180, staveWidth - 76));
+	    voice.draw(context, stave);
+
+	    const svg = container.querySelector("svg");
+	    if (svg) {
+	      svg.setAttribute("role", "presentation");
+	      svg.classList.add("vexflow-score-svg");
+	      const symbolY = 24;
+	      const labelY = 40;
+	      const captionY = height - 18;
+      const noteXs = notes.map((note, index) => {
+        const fallbackX = staveX + 104 + (index * Math.max(110, (staveWidth - 150) / Math.max(1, notes.length - 1)));
+        return typeof note.getAbsoluteX === "function" ? note.getAbsoluteX() : fallbackX;
+      });
+      addVexflowMeasureLines(svg, noteXs, stave, height);
+      notes.forEach((note, index) => {
+        const x = noteXs[index];
+        const symbol = chords[index].symbol || `Chord ${index + 1}`;
+        const label = options.labelMode === "degree" ? chords[index].degree : `Chord ${index + 1}`;
+        addVexflowSvgGlow(svg, chords[index], x, stave, chords[index].color, index, options.activeIndex);
+        addVexflowScoreText(svg, symbol, x, symbolY, "vexflow-score-symbol");
+        addVexflowScoreText(svg, label, x, labelY, "vexflow-score-label");
+      });
+	      addVexflowScoreText(svg, options.caption, width / 2, captionY, "vexflow-score-caption");
+	    }
+	    return true;
+	  } catch (error) {
+	    renderNotationFallback(container, chords, options);
+	    console.warn("Baby Steps notation renderer failed", error);
+	    return false;
+	  }
+	}
+
+async function playFlashCardCadence() {
+  if (flashCardState.playing) return;
+  const drill = getActiveFlashCardDrill();
+  const shouldRevealAfterPlayback = !flashCardState.flipped;
+  flashCardState.playing = true;
+  flashCardState.activeStep = -1;
+  renderFlashCardPanel();
+  const hold = 0.92;
+  const stepMs = 980;
+  for (let index = 0; index < drill.chords.length; index += 1) {
+    const chord = drill.chords[index];
+    flashCardState.activeStep = index;
+    renderFlashCardPanel();
+    playMidiNotes(chord.midi, {
+      hold,
+      asChord: true,
+      highlightMs: getHighlightMs(hold, 360),
+      restrictToWindow: false
+    });
+    await wait(stepMs);
+  }
+  flashCardState.playing = false;
+  flashCardState.activeStep = -1;
+  if (shouldRevealAfterPlayback) flashCardState.flipped = true;
+  renderFlashCardPanel();
+  trackRep("progressions", drill.trackLabel || "flash card cadence");
+}
+
+function chordDictionaryTheoryDetails(entry) {
+  const formula = entry.formula || "";
+  const useCase = CHORD_DICTIONARY_USE_CASES[entry.quality] || CHORD_DICTIONARY_FAMILY_USES[entry.family] || "Use it when this exact color fits the moment.";
+  const familyUse = CHORD_DICTIONARY_FAMILY_USES[entry.family] || "";
+  return {
+    title: `${entry.symbol} ${CHORDS[entry.quality]?.label || entry.quality}`,
+    subtitle: `${formula} | ${entry.notes.join(" - ")}`,
+    body: `${entry.feel}. ${useCase}`,
+    foot: familyUse
+  };
+}
+
+function ensureChordDictionaryTheoryToast() {
+  let toast = document.querySelector(".dictionary-theory-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.className = "dictionary-theory-toast";
+    toast.id = "dictionaryTheoryToast";
+    toast.setAttribute("role", "tooltip");
+    document.body.appendChild(toast);
+  }
+  return toast;
+}
+
+function positionChordDictionaryTheoryToast(toast, button) {
+  if (!toast || !button) return;
+  const rect = button.getBoundingClientRect();
+  const toastRect = toast.getBoundingClientRect();
+  const margin = 12;
+  const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+  const left = Math.max(margin, Math.min(viewportWidth - toastRect.width - margin, rect.left + (rect.width / 2) - (toastRect.width / 2)));
+  const topCandidate = rect.top - toastRect.height - 10;
+  const bottomCandidate = rect.bottom + 10;
+  const top = topCandidate > margin
+    ? topCandidate
+    : Math.min(viewportHeight - toastRect.height - margin, bottomCandidate);
+  toast.style.left = `${Math.max(margin, left)}px`;
+  toast.style.top = `${Math.max(margin, top)}px`;
+}
+
+function showChordDictionaryTheoryToast(button) {
+  if (!button) return;
+  const quality = button.dataset.dictionaryQuality;
+  if (!CHORDS[quality]) return;
+  const root = normalizePitchClass(appState.root || "C");
+  const entry = getChordDictionaryEntry(root, quality);
+  const details = chordDictionaryTheoryDetails(entry);
+  const toast = ensureChordDictionaryTheoryToast();
+  toast.innerHTML = `
+    <strong>${escapeHtml(details.title)}</strong>
+    <span>${escapeHtml(details.subtitle)}</span>
+    <p>${escapeHtml(details.body)}</p>
+    <em>${escapeHtml(details.foot)}</em>
+  `;
+  button.setAttribute("aria-describedby", toast.id);
+  toast.classList.add("show");
+  positionChordDictionaryTheoryToast(toast, button);
+}
+
+function clearChordDictionaryTheoryToast(hide = false) {
+  if (chordDictionaryHoverTimerId) {
+    window.clearTimeout(chordDictionaryHoverTimerId);
+    chordDictionaryHoverTimerId = null;
+  }
+  if (chordDictionaryActiveHoverButton) {
+    chordDictionaryActiveHoverButton.removeAttribute("aria-describedby");
+    chordDictionaryActiveHoverButton = null;
+  }
+  if (hide) {
+    const toast = document.querySelector(".dictionary-theory-toast");
+    if (toast) toast.classList.remove("show");
+  }
+}
+
+function queueChordDictionaryTheoryToast(button, delay = CHORD_DICTIONARY_LONG_HOVER_MS) {
+  if (!button || chordDictionaryActiveHoverButton === button) return;
+  clearChordDictionaryTheoryToast(true);
+  chordDictionaryActiveHoverButton = button;
+  chordDictionaryHoverTimerId = window.setTimeout(() => {
+    chordDictionaryHoverTimerId = null;
+    showChordDictionaryTheoryToast(button);
+  }, delay);
+}
+
+function pulseChordDictionaryRow(quality) {
+  if (!el.chordDictionaryPanel || !quality) return;
+  if (chordDictionaryAuditionTimerId) window.clearTimeout(chordDictionaryAuditionTimerId);
+  el.chordDictionaryPanel.querySelectorAll(".dictionary-row.is-playing").forEach((row) => row.classList.remove("is-playing"));
+  const row = Array.from(el.chordDictionaryPanel.querySelectorAll("button[data-dictionary-quality]"))
+    .find((button) => button.dataset.dictionaryQuality === quality);
+  if (!row) return;
+  row.classList.add("is-playing");
+  chordDictionaryAuditionTimerId = window.setTimeout(() => {
+    row.classList.remove("is-playing");
+    chordDictionaryAuditionTimerId = null;
+  }, 620);
+}
+
+function playChordDictionaryEntry(quality = appState.quality) {
+  if (!CHORDS[quality]) return;
+  const root = normalizePitchClass(appState.root || "C");
+  const entry = getChordDictionaryEntry(root, quality);
+  const hold = getHoldSeconds();
+  playMidiNotes(entry.midi, {
+    hold,
+    asChord: true,
+    highlightMs: getHighlightMs(hold, 180),
+    restrictToWindow: false
+  });
+  pulseChordDictionaryRow(quality);
+  if (el.chordDisplay) {
+    el.chordDisplay.textContent = `${entry.symbol} | ${entry.formula} | ${entry.notes.join(" - ")} | ${entry.feel}`;
+  }
+  currentStudyContext = { type: "chord", root, quality };
+  trackRep("chords", `${root} ${quality}`);
+}
+
+function startChordDictionaryHoldPreview(button) {
+  if (!button) return;
+  const quality = button.dataset.dictionaryQuality;
+  if (!CHORDS[quality]) return;
+  clearChordDictionaryHoldPreview();
+  const root = normalizePitchClass(appState.root || "C");
+  const entry = getChordDictionaryEntry(root, quality);
+  chordDictionaryHoldButton = button;
+  button.classList.add("is-holding");
+  highlightKeyboardHold(entry.midi, false);
+}
+
+function clearChordDictionaryHoldPreview() {
+  if (chordDictionaryHoldButton) {
+    chordDictionaryHoldButton.classList.remove("is-holding");
+    chordDictionaryHoldButton = null;
+  }
+  clearKeyboardHighlights();
+}
+
+function renderChordDictionaryPanel() {
+  if (!el.chordDictionaryPanel) return;
+  const root = normalizePitchClass(appState.root || "C");
+  const quality = CHORDS[appState.quality] ? appState.quality : "major";
+  const entry = getChordDictionaryEntry(root, quality);
+  const familyGroups = groupChordDictionaryTypes();
+  el.chordDictionaryPanel.innerHTML = `
+    <div class="dictionary-book-head">
+      <div>
+        <p class="eyebrow">Chord Reference</p>
+        <h3>${escapeHtml(displayPitchClass(root, { preferFlat: shouldUseFlatKeyDisplay() }))} chord types and formulas.</h3>
+      </div>
+    </div>
+    <div class="dictionary-book dictionary-book-index" aria-live="polite">
+      <section class="dictionary-page dictionary-page-left" aria-label="Chord formula index">
+        <div class="dictionary-page-title">
+          <span>Chord types</span>
+          <strong>${escapeHtml(displayPitchClass(root, { preferFlat: shouldUseFlatKeyDisplay() }))} root</strong>
+        </div>
+        <div class="dictionary-family-list">
+          ${Object.entries(familyGroups).map(([family, rows]) => `
+            <section class="dictionary-family">
+              <h4>${escapeHtml(family)}</h4>
+              <div class="dictionary-row-grid">
+                ${rows.map((item) => renderChordDictionaryRow(item, quality, root)).join("")}
+              </div>
+            </section>
+          `).join("")}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function getChordDictionaryEntry(root, quality) {
+  const type = CHORD_DICTIONARY_TYPES.find((item) => item.quality === quality) || CHORD_DICTIONARY_TYPES[0];
+  const midi = buildChordMidi(root, quality, "root position", 3);
+  const preferFlat = shouldUseFlatKeyDisplay() || String(type.formula || "").includes("b");
+  const noteNames = midi.map((note) => formatHarmonyNoteName(NOTES[note % 12], preferFlat));
+  const fingering = CHORD_DICTIONARY_FINGERINGS[midi.length] || CHORD_DICTIONARY_FINGERINGS[3];
+  return {
+    ...type,
+    root,
+    quality,
+    preferFlat,
+    midi,
+    notes: noteNames,
+    symbol: harmonyChordSymbol(root, quality, { preferFlat }),
+    name: `${displayPitchClass(root, { preferFlat })} ${CHORDS[quality]?.label || quality}`,
+    rightFingering: fingering.right,
+    leftFingering: fingering.left,
+    intervalNames: describeChordIntervals(quality)
+  };
+}
+
+function groupChordDictionaryTypes() {
+  return CHORD_DICTIONARY_TYPES.reduce((groups, item) => {
+    const key = item.family || "other";
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(item);
+    return groups;
+  }, {});
+}
+
+function renderChordDictionaryRow(item, activeQuality, root) {
+  const chord = CHORDS[item.quality] || {};
+  const isActive = item.quality === activeQuality;
+  const symbol = harmonyChordSymbol(root, item.quality, { preferFlat: shouldUseFlatKeyDisplay() || String(item.formula || "").includes("b") });
+  const useCase = CHORD_DICTIONARY_USE_CASES[item.quality] || CHORD_DICTIONARY_FAMILY_USES[item.family] || "Use it when this exact color fits the moment.";
+  const ariaLabel = `${symbol} ${chord.label || item.quality}. Formula ${item.formula}. Click to play. Long hover for theory: ${item.feel}. ${useCase}`;
+  return `
+    <button class="dictionary-row${isActive ? " is-active" : ""}" type="button"
+      data-dictionary-quality="${escapeHtml(item.quality)}"
+      aria-label="${escapeHtml(ariaLabel)}">
+      <span>${escapeHtml(chord.label || item.quality)}</span>
+      <strong>${escapeHtml(item.formula)}</strong>
+    </button>
+  `;
+}
+
+function describeChordIntervals(quality) {
+  const labels = {
+    major: "root, major 3rd, perfect 5th",
+    minor: "root, minor 3rd, perfect 5th",
+    diminished: "root, minor 3rd, flat 5th",
+    augmented: "root, major 3rd, sharp 5th",
+    sus2: "root, 2nd, perfect 5th",
+    sus4: "root, 4th, perfect 5th",
+    maj7: "root, major 3rd, perfect 5th, major 7th",
+    min7: "root, minor 3rd, perfect 5th, flat 7th",
+    dom7: "root, major 3rd, perfect 5th, flat 7th",
+    m7b5: "root, minor 3rd, flat 5th, flat 7th"
+  };
+  return labels[quality] || "stacked chord tones";
+}
+
+function renderChordDictionaryKeyboard(entry) {
+  const pitchClasses = new Set((entry.midi || []).map((midi) => midi % 12));
+  const whiteKeys = [
+    { note: "C", pc: 0 },
+    { note: "D", pc: 2 },
+    { note: "E", pc: 4 },
+    { note: "F", pc: 5 },
+    { note: "G", pc: 7 },
+    { note: "A", pc: 9 },
+    { note: "B", pc: 11 }
+  ];
+  const blackKeys = [
+    { note: "C#", pc: 1, left: 10.3 },
+    { note: "D#", pc: 3, left: 24.7 },
+    { note: "F#", pc: 6, left: 53.1 },
+    { note: "G#", pc: 8, left: 67.5 },
+    { note: "A#", pc: 10, left: 81.8 }
+  ];
+  return `
+    <div class="dictionary-keyboard-card">
+      <span>Keyboard diagram</span>
+      <div class="dictionary-mini-keyboard" aria-label="${escapeHtml(entry.symbol)} keyboard diagram">
+        <div class="dictionary-white-keys">
+          ${whiteKeys.map((key) => `
+            <span class="dictionary-key dictionary-key-white${pitchClasses.has(key.pc) ? " is-lit" : ""}">
+              ${pitchClasses.has(key.pc) ? `<em>${escapeHtml(formatHarmonyNoteName(key.note, entry.preferFlat))}</em>` : ""}
+            </span>
+          `).join("")}
+        </div>
+        ${blackKeys.map((key) => `
+          <span class="dictionary-key dictionary-key-black${pitchClasses.has(key.pc) ? " is-lit" : ""}"
+            style="left: ${key.left}%">
+            ${pitchClasses.has(key.pc) ? `<em>${escapeHtml(formatHarmonyNoteName(key.note, entry.preferFlat))}</em>` : ""}
+          </span>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+	function renderChordDictionaryNotation(entry) {
+	  return `
+	    <div class="dictionary-notation-card">
+	      <span>Notation</span>
+	      <div class="dictionary-vexflow-score" data-dictionary-notation role="img"
+	        aria-label="${escapeHtml(entry.symbol)} staff notation"></div>
+	    </div>
+	  `;
+	}
+
+	function renderChordDictionaryNotationEngraving(entry) {
+	  const container = el.chordDictionaryPanel?.querySelector("[data-dictionary-notation]");
+	  if (!container) return;
+	  renderVexflowChordScore(container, [{
+	    degree: entry.symbol,
+	    symbol: entry.symbol,
+	    midi: entry.midi,
+	    color: "#2176ff"
+	  }], {
+	    ariaLabel: `${entry.symbol} staff notation`,
+	    caption: entry.notes.join(" - "),
+	    labelMode: "degree",
+	    height: 172,
+	    preferFlat: entry.preferFlat
+	  });
+	}
 
 async function playProgressionPaletteItem(name) {
   const item = findProgressionPaletteItem(name);
@@ -7314,8 +9076,10 @@ async function playProgressionPaletteItem(name) {
   const token = ++progressionPalettePlayToken;
   clearPatternUiTimers();
   clearPatternVisualState();
+  clearWispyChordLabels();
   const group = findProgressionPaletteGroupForItem(name);
   if (group) activeProgressionPaletteGroupId = group.id;
+  activeProgressionPaletteItemName = item.name;
   const context = getProgressionPaletteContext();
   const voicingMode = getProgressionVoicingMode();
   const styleMode = getProgressionStyleMode();
@@ -7324,12 +9088,10 @@ async function playProgressionPaletteItem(name) {
     renderProgressionStrip();
   }
   renderProgressionPalette();
-  el.progressionPaletteGrid?.querySelectorAll(".progression-card").forEach((card) => {
-    card.classList.toggle("is-active", card.dataset.progressionName === name);
-  });
 
   const chords = buildProgressionPaletteChords(context, item, voicingMode);
   currentStudyContext = { type: "progression", name: item.name };
+  updateMobileTheoryReadout();
   renderProgressionPaletteExplanation(item, context, chords);
   if (el.progressionOutput) {
     el.progressionOutput.textContent = `Progression palette: ${item.name} in ${context.label} (${progressionVoicingLabel(voicingMode)}, ${progressionStyleLabel(styleMode)}): ${chords.map((chord) => chord.symbol).join(" -> ")}`;
@@ -7340,7 +9102,79 @@ async function playProgressionPaletteItem(name) {
   renderLabMicroMissions();
 
   const timing = getProgressionPaletteTiming(item, chords, styleMode);
+  const worldLoop = getProgressionWorldLoop(item, context, styleMode);
+  if (worldLoop) {
+    playProgressionWorldLoop(worldLoop, token);
+    return;
+  }
+  if (isProgressionWorldStyle(styleMode)) {
+    stopProgressionWorldLoop();
+    if (el.progressionOutput) {
+      el.progressionOutput.textContent = "World loops are ready for C I-V-vi-IV. Choose that progression in C, or use a normal style here.";
+    }
+    return;
+  }
+  stopProgressionWorldLoop();
   await playStyledProgression(chords, timing, token);
+}
+
+function isProgressionWorldStyle(styleMode) {
+  return normalizeProgressionStyleMode(styleMode).startsWith("world-");
+}
+
+function getProgressionWorldLoop(item = {}, context = {}, styleMode = getProgressionStyleMode()) {
+  const style = normalizeProgressionStyleMode(styleMode);
+  if (!isProgressionWorldStyle(style)) return null;
+  const loop = PROGRESSION_WORLD_LOOPS[item.name]?.[style];
+  if (!loop) return null;
+  const root = normalizePitchClass(context.root || context.label || appState.root || "C");
+  const isMajorContext = context.mode !== "minor" && context.quality !== "minor";
+  return root === loop.key && isMajorContext ? loop : null;
+}
+
+function stopProgressionWorldLoop() {
+  if (!progressionWorldAudio) return;
+  progressionWorldAudio.pause();
+  progressionWorldAudio.currentTime = 0;
+  progressionWorldAudio = null;
+  progressionWorldActiveSrc = "";
+}
+
+function playProgressionWorldLoop(loop, token = progressionPalettePlayToken) {
+  if (!loop?.src) return;
+  if (progressionWorldAudio && progressionWorldActiveSrc === loop.src) {
+    progressionWorldAudio.currentTime = 0;
+    void progressionWorldAudio.play();
+    return;
+  }
+  stopProgressionWorldLoop();
+  const audio = new Audio(loop.src);
+  progressionWorldAudio = audio;
+  progressionWorldActiveSrc = loop.src;
+  audio.loop = true;
+  audio.volume = 0.42;
+  audio.addEventListener("error", () => {
+    if (token !== progressionPalettePlayToken) return;
+    stopProgressionWorldLoop();
+    if (el.progressionOutput) {
+      el.progressionOutput.textContent = "Progression world audio could not load. Try a normal style for now.";
+    }
+  }, { once: true });
+  void audio.play().then(() => {
+    if (token !== progressionPalettePlayToken) {
+      stopProgressionWorldLoop();
+      return;
+    }
+    if (el.progressionOutput) {
+      el.progressionOutput.textContent = `${loop.label} world looping: C I-V-vi-IV, ${loop.bars} bars at ${loop.bpm} BPM.`;
+    }
+  }).catch(() => {
+    if (token !== progressionPalettePlayToken) return;
+    stopProgressionWorldLoop();
+    if (el.progressionOutput) {
+      el.progressionOutput.textContent = "Tap the progression card again to start the world loop.";
+    }
+  });
 }
 
 function renderProgressionPaletteExplanation(item, keyOrContext, chords) {
@@ -7359,7 +9193,7 @@ function renderProgressionPaletteExplanation(item, keyOrContext, chords) {
       <p><strong>Listen for:</strong> ${escapeHtml(item.listenFor)}</p>
       <p><strong>Style:</strong> ${escapeHtml(style.label)} - ${escapeHtml(style.whatChanges)}</p>
       ${renderProgressionSongExamples(item)}
-      <p><strong>Feel:</strong> ${escapeHtml(item.feel || `${timing.label} at ${appState.bpm} BPM, with each chord held long enough to hear the color before it moves.`)}</p>
+      <p><strong>Feel:</strong> ${escapeHtml(item.feel || `${timing.label} at ${timing.bpm} BPM, with each chord held long enough to hear the color before it moves.`)}</p>
       <p><strong>Try next:</strong> change the key and press the same button. The chord names change, but the number story stays the same.</p>
     `;
     void el.progressionPaletteExplain.offsetWidth;
@@ -7392,6 +9226,7 @@ async function playStyledProgression(chords = [], timing = {}, token = progressi
   const nowSec = getSchedulerNowSeconds();
   const startSec = nowSec + Math.max(0.03, getInteractiveStartLeadTimeSeconds());
   let chordStartMs = 0;
+  clearWispyChordLabels();
   playableChords.forEach((chord, chordIndex) => {
     const chordMs = timing.chordMsByIndex?.[chordIndex] || timing.defaultChordMs || 1000;
     const events = timing.styleEventsByIndex?.[chordIndex] || [{
@@ -7402,7 +9237,7 @@ async function playStyledProgression(chords = [], timing = {}, token = progressi
     events.forEach((event) => {
       const eventStartSec = startSec + (chordStartMs + (Number(event.offsetMs) || 0)) / 1000;
       scheduleProgressionChordEvent(chord.midi, eventStartSec, event.holdSeconds || timing.defaultHoldSeconds || 0.6, event.velocity || 0.78);
-      scheduleProgressionVisualEvent(chordIndex, chord.midi, eventStartSec, event.highlightMs || Math.min(chordMs, 520), token);
+      scheduleProgressionVisualEvent(chordIndex, chord.midi, eventStartSec, event.highlightMs || Math.min(chordMs, 520), token, chord.symbol, playableChords.length);
     });
     chordStartMs += chordMs;
   });
@@ -7412,6 +9247,7 @@ async function playStyledProgression(chords = [], timing = {}, token = progressi
   const clearTimerId = window.setTimeout(() => {
     if (token !== progressionPalettePlayToken) return;
     clearProgressionStep();
+    fadeWispyChordLabels();
   }, Math.max(0, Math.round((startSec - nowSec) * 1000 + totalMs + 80)));
   registerPatternUiTimer(clearTimerId);
   await wait(totalMs + Math.round((startSec - nowSec) * 1000) + 90);
@@ -7425,19 +9261,22 @@ function scheduleProgressionChordEvent(midiNotes, startTimeSec, holdSeconds, vel
   });
 }
 
-function scheduleProgressionVisualEvent(stepIndex, midiNotes, startTimeSec, highlightMs, token) {
+function scheduleProgressionVisualEvent(stepIndex, midiNotes, startTimeSec, highlightMs, token, chordSymbol = "", totalSteps = 0) {
   const nowSec = getSchedulerNowSeconds();
   const delayMs = Math.max(0, Math.round((startTimeSec - nowSec) * 1000));
+  const fingerMap = buildProgressionChordFingerMap(midiNotes);
   const onTimerId = window.setTimeout(() => {
     if (token !== progressionPalettePlayToken) return;
     activateProgressionStep(stepIndex);
-    highlightKeyboard(midiNotes, highlightMs, false);
+    highlightKeyboard(midiNotes, highlightMs, false, fingerMap, { preserveWispyLabels: true });
+    showWispyChordLabel(midiNotes, chordSymbol, stepIndex, totalSteps);
   }, delayMs);
   registerPatternUiTimer(onTimerId);
 }
 
 function getProgressionPaletteTiming(item = {}, chords = [], styleMode = getProgressionStyleMode()) {
-  const beatMs = Math.round(60000 / Math.max(30, appState.bpm || 80));
+  const bpm = getPracticeTempoBpm();
+  const beatMs = Math.round(60000 / bpm);
   const chordCount = Math.max(1, chords.length || (PROGRESSIONS[item.name] || []).length || 4);
   const beatsByIndex = getProgressionPaletteBeats(item, chordCount);
   const chordMsByIndex = beatsByIndex.map((beats) => Math.round(beatMs * beats));
@@ -7446,6 +9285,7 @@ function getProgressionPaletteTiming(item = {}, chords = [], styleMode = getProg
     return Math.max(0.62, (durationMs - breathMs) / 1000);
   });
   return {
+    bpm,
     beatMs,
     beatsByIndex,
     chordMsByIndex,
@@ -7460,48 +9300,28 @@ function getProgressionPaletteTiming(item = {}, chords = [], styleMode = getProg
 
 function buildProgressionStyleEvents(styleMode, chordMs, beatMs, fallbackHoldSeconds) {
   const style = normalizeProgressionStyleMode(styleMode);
-  const clampWithinChord = (value) => Math.max(0, Math.min(chordMs - 80, Math.round(value)));
   const shortHold = Math.max(0.12, Math.min(0.34, beatMs / 1000 * 0.38));
   const mediumHold = Math.max(0.28, Math.min(0.58, beatMs / 1000 * 0.72));
   const longHold = Math.max(0.58, fallbackHoldSeconds || 0.8);
-  if (style === "reggae") {
-    return [0.5, 1.5].map((beat) => ({
-      offsetMs: clampWithinChord(beatMs * beat),
-      holdSeconds: shortHold,
-      highlightMs: Math.round(shortHold * 1000)
-    }));
-  }
-  if (style === "bossa") {
-    return [0, 0.75, 1.5].map((beat) => ({
-      offsetMs: clampWithinChord(beatMs * beat),
-      holdSeconds: mediumHold,
-      highlightMs: Math.round(mediumHold * 1000)
-    }));
-  }
-  if (style === "latin") {
-    return [0, 0.75, 1.25, 1.75].map((beat) => ({
-      offsetMs: clampWithinChord(beatMs * beat),
-      holdSeconds: shortHold,
-      highlightMs: Math.round(shortHold * 1000)
-    }));
-  }
-  if (style === "swing") {
-    return [0, 1.33].map((beat, index) => ({
-      offsetMs: clampWithinChord(beatMs * beat),
-      holdSeconds: index === 0 ? mediumHold : shortHold,
-      highlightMs: index === 0 ? Math.round(mediumHold * 1000) : Math.round(shortHold * 1000)
-    }));
-  }
-  if (style === "pop") {
-    return [0, 1].map((beat, index) => ({
-      offsetMs: clampWithinChord(beatMs * beat),
-      holdSeconds: index === 0 ? longHold * 0.58 : mediumHold,
-      highlightMs: index === 0 ? Math.round(chordMs * 0.5) : Math.round(mediumHold * 1000)
-    }));
-  }
+  const styleHoldSeconds = {
+    reggae: shortHold,
+    bossa: mediumHold,
+    latin: mediumHold,
+    swing: mediumHold,
+    pop: longHold,
+    classical: Math.max(longHold, chordMs / 1000 * 0.92)
+  };
+  const holdSeconds = styleHoldSeconds[style] || longHold;
+  const velocity = {
+    reggae: 0.68,
+    bossa: 0.66,
+    latin: 0.74,
+    swing: 0.7
+  }[style];
   return [{
     offsetMs: 0,
-    holdSeconds: style === "classical" ? Math.max(longHold, chordMs / 1000 * 0.92) : longHold,
+    holdSeconds,
+    velocity,
     highlightMs: chordMs
   }];
 }
@@ -7511,7 +9331,6 @@ function getProgressionPaletteBeats(item = {}, chordCount = 4) {
   if (name.includes("ii-V-I") && chordCount === 3) return [2, 2, 4];
   if (name.includes("IV-I (Amen")) return [2, 3];
   if (name.includes("12-Bar")) return Array.from({ length: chordCount }, () => 2);
-  if (name.includes("Turnaround")) return Array.from({ length: chordCount }, () => 1);
   if (name.includes("7-3-6")) return [1.5, 1.5, 3];
   if (chordCount === 2) return [2, 3];
   if (chordCount === 3) return [2, 2, 3];
@@ -7525,7 +9344,6 @@ function describeProgressionPaletteTiming(item = {}, beatsByIndex = [], styleMod
   if (name.includes("ii-V-I") && beatsByIndex.length === 3) return "a jazz 2-2-4 resolution";
   if (name.includes("IV-I (Amen")) return "a gentle Amen cadence";
   if (name.includes("12-Bar")) return "a compact blues shuffle map";
-  if (name.includes("Turnaround")) return "a quick turnaround pulse";
   if (name.includes("7-3-6")) return "a gospel passing move into a longer landing";
   if (beatsByIndex.every((beats) => beats === 2)) return "a normal two-beat chord loop";
   return `${beatsByIndex.join("-")} beat chord movement`;
@@ -7785,6 +9603,9 @@ function setMode(mode) {
   stopHarmonyExploration({ withResolution: false, clearLabel: true });
   cancelPaletteSequence();
   document.body.dataset.activeMode = mode;
+  if (mode !== "theory" && coachState.hasLessonReturn) {
+    clearCoachLessonReturn();
+  }
   const modeButtons = el.modeSwitch?.querySelectorAll("button[data-mode-target]") || [];
   modeButtons.forEach((btn) => {
     const isActive = btn.dataset.modeTarget === mode;
@@ -7841,7 +9662,7 @@ function initializeTheoryCourse() {
 
   const lessons = getTheoryLessonsForTrack(theoryState.trackId);
   if (!theoryState.lessonId || !lessons.find((lesson) => lesson.id === theoryState.lessonId)) {
-    theoryState.lessonId = lessons[0]?.id || "";
+    theoryState.lessonId = getDefaultTheoryLessonId(theoryState.trackId, lessons);
   }
 
   renderTheoryLessonList();
@@ -7869,7 +9690,23 @@ function getTheoryLessonsForTrack(trackId) {
     infographicType: inferInfographicType(trackId, level)
   }));
   const custom = Array.isArray(progress.theoryCustomLessons?.[trackId]) ? progress.theoryCustomLessons[trackId] : [];
-  return [...custom, ...baseLessons];
+  return orderFeaturedTheoryLessons(trackId, [...custom, ...baseLessons]);
+}
+
+function getDefaultTheoryLessonId(trackId, lessons) {
+  const featuredId = FEATURED_THEORY_LESSON_BY_TRACK[trackId];
+  if (featuredId && lessons.some((lesson) => lesson.id === featuredId)) return featuredId;
+  return lessons[0]?.id || "";
+}
+
+function orderFeaturedTheoryLessons(trackId, lessons) {
+  const featuredId = FEATURED_THEORY_LESSON_BY_TRACK[trackId];
+  if (!featuredId) return lessons;
+  const featuredIndex = lessons.findIndex((lesson) => lesson.id === featuredId);
+  if (featuredIndex <= 0) return lessons;
+  const ordered = [...lessons];
+  const [featuredLesson] = ordered.splice(featuredIndex, 1);
+  return [featuredLesson, ...ordered];
 }
 
 function isCustomTheoryLesson(lessonId, trackId = theoryState.trackId) {
@@ -8064,12 +9901,38 @@ function renderTheoryLessonDetail() {
   }
   if (el.theoryEditLessonBtn) el.theoryEditLessonBtn.disabled = !isCustom;
   if (el.theoryDeleteLessonBtn) el.theoryDeleteLessonBtn.disabled = !isCustom;
+  syncTheoryLessonControls(lesson);
   renderTheoryLessonEditor(lesson, isCustom);
   renderGuidedTheoryLesson(lesson);
 
   renderTheoryInfographic(lesson);
   renderTheoryVideo(lesson);
   renderTheoryResources(lesson);
+}
+
+function setHidden(element, hidden) {
+  if (element) element.hidden = Boolean(hidden);
+}
+
+function syncTheoryLessonControls(lesson) {
+  const plan = buildGuidedTheoryPlan(lesson);
+  const isFeltGrammar = Boolean(plan?.feltGrammar);
+  const audioRow = el.theoryPlayAudioBtn?.closest(".button-row");
+  const guidedButtonRow = el.theoryStartLessonBtn?.closest(".button-row");
+
+  setHidden(audioRow, isFeltGrammar);
+  setHidden(guidedButtonRow, isFeltGrammar);
+  setHidden(el.theoryPlayAudioBtn, isFeltGrammar);
+  setHidden(el.theoryStopAudioBtn, isFeltGrammar);
+  setHidden(el.theoryStartLessonBtn, isFeltGrammar);
+  setHidden(el.theoryPlayExampleBtn, isFeltGrammar);
+  setHidden(el.theoryLogAttemptBtn, isFeltGrammar);
+  setHidden(el.theoryCheckPassBtn, isFeltGrammar);
+  setHidden(el.theoryAdvancedTools, isFeltGrammar);
+
+  if (isFeltGrammar) {
+    stopTheoryLessonAudio();
+  }
 }
 
 function renderTheoryLessonEditor(lesson, isCustom) {
@@ -8093,8 +9956,203 @@ function renderTheoryLessonEditor(lesson, isCustom) {
   }
 }
 
+function getFeltGrammarExamples(plan) {
+  return Array.isArray(plan?.feltGrammar?.examples) ? plan.feltGrammar.examples : [];
+}
+
+function buildFeltGrammarStepMidi(step) {
+  const root = normalizePitchClass(String(step?.root || "C"));
+  const quality = CHORDS[step?.quality] ? step.quality : "major";
+  const inversion = step?.inversion || "root position";
+  const octave = Number.isFinite(Number(step?.octave)) ? Number(step.octave) : 3;
+  return buildChordMidi(root, quality, inversion, octave);
+}
+
+async function playFeltGrammarExample(example, options = {}) {
+  if (!example || !Array.isArray(example.steps)) return [];
+  const bpm = Math.max(48, Math.min(96, Number(example.bpm || options.bpm || 72)));
+  const beatsPerChord = Math.max(1, Math.min(4, Number(example.beatsPerChord || options.beatsPerChord || 2)));
+  const beatMs = 60000 / bpm;
+  const chordMs = beatMs * beatsPerChord;
+  const hold = Math.max(0.9, (chordMs / 1000) * 0.86);
+  const playedMidi = [];
+  if (el.theoryGuidedStatus) {
+    el.theoryGuidedStatus.textContent = `Playing ${example.progression} at ${bpm} BPM. Each chord gets a ${beatsPerChord}-count.`;
+  }
+  for (const step of example.steps) {
+    const midi = buildFeltGrammarStepMidi(step);
+    playedMidi.push(...midi);
+    playMidiNotes(midi, {
+      hold,
+      asChord: true,
+      highlightMs: getHighlightMs(hold, 190),
+      restrictToWindow: false
+    });
+    if (el.chordDisplay) {
+      el.chordDisplay.textContent = `${example.label}: ${step.label || chordSymbol(step.root || "C", step.quality || "major")}`;
+    }
+    await wait(chordMs);
+  }
+  return playedMidi;
+}
+
+async function playFeltGrammarLesson(plan) {
+  const examples = getFeltGrammarExamples(plan);
+  const playedMidi = [];
+  for (let i = 0; i < examples.length; i += 1) {
+    const exampleMidi = await playFeltGrammarExample(examples[i]);
+    playedMidi.push(...exampleMidi);
+    if (i < examples.length - 1) await wait(900);
+  }
+  return playedMidi;
+}
+
+async function playFeltGrammarExampleById(exampleId) {
+  const lesson = getCurrentTheoryLesson();
+  if (!lesson) return;
+  const plan = buildGuidedTheoryPlan(lesson);
+  const example = getFeltGrammarExamples(plan).find((item) => item.id === exampleId);
+  if (!example) return;
+  await playFeltGrammarExample(example);
+  if (el.theoryGuidedStatus) {
+    el.theoryGuidedStatus.textContent = `Played ${example.progression}. Listen for: ${example.feeling}`;
+  }
+}
+
+async function playFeltGrammarComparison() {
+  const lesson = getCurrentTheoryLesson();
+  if (!lesson) return;
+  const plan = buildGuidedTheoryPlan(lesson);
+  const examples = getFeltGrammarExamples(plan);
+  const plain = examples.find((item) => item.id === "plain-c") || examples[0];
+  const prepared = examples.find((item) => item.id === "prepared-c") || examples[1];
+  if (!plain || !prepared) return;
+  if (el.theoryGuidedStatus) {
+    el.theoryGuidedStatus.textContent = "First: plain. Notice that Dm simply appears.";
+  }
+  await playFeltGrammarExample(plain);
+  await wait(1100);
+  if (el.theoryGuidedStatus) {
+    el.theoryGuidedStatus.textContent = "Now: prepared. Notice how A7 makes your ear expect Dm.";
+  }
+  await playFeltGrammarExample(prepared);
+  if (el.theoryGuidedStatus) {
+    el.theoryGuidedStatus.textContent = "That expectation is the lesson. A7 is not random color; it is aiming at Dm.";
+  }
+}
+
+function renderTheoryFeltGrammarInfographic(plan) {
+  const data = plan.feltGrammar;
+  const examples = getFeltGrammarExamples(plan);
+  const plain = examples.find((example) => example.id === "plain-c") || examples[0];
+  const prepared = examples.find((example) => example.id === "prepared-c") || examples[1];
+  const transferExamples = examples.filter((example) => !["plain-c", "prepared-c"].includes(example.id));
+  el.theoryInfographic.innerHTML = `
+    <section class="felt-grammar-card felt-lesson" aria-label="${escapeHtml(data.title)} lesson">
+      <div class="felt-lesson-opening">
+        <div>
+          <div class="felt-grammar-kicker">${escapeHtml(data.kicker)}</div>
+          <h4>Why would a song add one extra chord?</h4>
+          <p>${escapeHtml(data.thesis)}</p>
+        </div>
+        <span class="felt-count-badge">Slow 2-count per chord</span>
+      </div>
+
+      <div class="felt-teacher-problem">
+        <strong>The musical problem</strong>
+        <p>C can move straight to Dm. That is legal, but it can feel like the song simply walked to the next item on a list. Sometimes you want Dm to feel like a destination.</p>
+      </div>
+
+      <div class="felt-listen-panel">
+        <div>
+          <strong>Listen before theory</strong>
+          <p>Do these in order. Do not worry about the label yet. Ask: does Dm merely appear, or does it feel prepared?</p>
+        </div>
+        <div class="felt-listen-actions">
+          <button class="felt-listen-btn" type="button" data-felt-example="${escapeHtml(plain?.id || "")}">
+            <span>1. Plain</span>
+            <strong>${escapeHtml(plain?.progression || "C -> Dm")}</strong>
+            <em>Dm appears.</em>
+          </button>
+          <button class="felt-listen-btn is-primary" type="button" data-felt-example="${escapeHtml(prepared?.id || "")}">
+            <span>2. Prepared</span>
+            <strong>${escapeHtml(prepared?.progression || "C -> A7 -> Dm")}</strong>
+            <em>Dm feels aimed at.</em>
+          </button>
+          <button class="felt-listen-btn" type="button" data-felt-compare="plain-prepared">
+            <span>3. Compare</span>
+            <strong>Plain, then prepared</strong>
+            <em>Hear the sentence gain direction.</em>
+          </button>
+        </div>
+      </div>
+
+      <div class="felt-walkthrough" aria-label="${escapeHtml(data.walkthroughTitle)}">
+        <strong>What changed?</strong>
+        <div class="felt-walkthrough-grid">
+          <article>
+            <span>Before</span>
+            <h5>The next chord simply happens.</h5>
+            <p>${escapeHtml(data.plainCopy)}</p>
+          </article>
+          <article>
+            <span>During</span>
+            <h5>The extra chord leans.</h5>
+            <p>A7 has a restless dominant sound. Your ear hears it pointing somewhere before Dm arrives.</p>
+          </article>
+          <article>
+            <span>After</span>
+            <h5>The landing feels earned.</h5>
+            <p>${escapeHtml(data.preparedCopy)}</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="felt-name-panel">
+        <article>
+          <span>Now name it</span>
+          <h5>Secondary dominant</h5>
+          <p>${escapeHtml(data.nameIt)}</p>
+        </article>
+        <article>
+          <span>Plain English</span>
+          <h5>A temporary magnet</h5>
+          <p>A7 is not the home chord's dominant here. It temporarily acts like the dominant of Dm, so Dm gets a stronger entrance.</p>
+        </article>
+      </div>
+
+      <div class="felt-grammar-examples">
+        <strong>Transfer it so it is not just a C-key trick</strong>
+        <p>${escapeHtml(data.transferPrompt)}</p>
+        <div class="felt-transfer-grid">
+        ${transferExamples.map((example) => `
+          <button class="felt-example-btn" type="button" data-felt-example="${escapeHtml(example.id)}">
+            <span>${escapeHtml(example.label)}</span>
+            <strong>${escapeHtml(example.progression)}</strong>
+            <em>${escapeHtml(example.feeling)}</em>
+            <small>${escapeHtml(example.explanation || "")}</small>
+          </button>
+        `).join("")}
+        </div>
+      </div>
+      <div class="felt-use-map">
+        <strong>When would a songwriter want this?</strong>
+        <ul>
+          ${data.whenToUse.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+        </ul>
+      </div>
+    </section>
+  `;
+}
+
 function renderTheoryInfographic(lesson) {
   if (!el.theoryInfographic) return;
+  const plan = buildGuidedTheoryPlan(lesson);
+  if (plan?.feltGrammar) {
+    renderTheoryFeltGrammarInfographic(plan);
+    return;
+  }
+
   const tokensByType = {
     "ii-v-i": ["ii", "V7", "Imaj7", "Guide tones: 3rd/7th", "Voice leading: stepwise"],
     "pop-4chord": ["I", "V", "vi", "IV", "Hook loop", "Top-note melody"],
@@ -8203,6 +10261,7 @@ function buildGuidedTheoryPlan(lesson) {
       funFact: explicit.funFact,
       songs: [...explicit.songs],
       practice: { ...explicit.practice },
+      feltGrammar: explicit.feltGrammar,
       passCondition: explicit.passCondition || passCondition
     };
   }
@@ -8332,6 +10391,10 @@ async function playGuidedPlanExample(plan) {
   const setup = plan.practice || {};
   const hold = Math.max(0.35, getHoldSeconds() * 0.66);
 
+  if (setup.mode === "felt_grammar") {
+    return playFeltGrammarLesson(plan);
+  }
+
   if (setup.mode === "progression") {
     const seq = buildProgressionChords(setup.key || appState.root, setup.progressionName || "I-vi-IV-V (Pop)");
     for (const step of seq) {
@@ -8385,6 +10448,36 @@ async function playGuidedPlanExample(plan) {
 
 function renderGuidedTheoryLesson(lesson) {
   const plan = buildGuidedTheoryPlan(lesson);
+  if (plan?.feltGrammar) {
+    if (el.theoryGuidedPathTitle) {
+      el.theoryGuidedPathTitle.textContent = "Teacher-Led Listening Lesson";
+    }
+    if (el.theoryLessonObjective) {
+      el.theoryLessonObjective.textContent = "The question today: how can one chord make the next chord feel like it was meant to arrive?";
+    }
+    if (el.theoryLessonSteps) {
+      el.theoryLessonSteps.textContent = "Order: hear the plain version, hear the prepared version, compare them, then learn the name secondary dominant.";
+      el.theoryLessonSteps.hidden = false;
+    }
+    if (el.theoryLessonPass) {
+      el.theoryLessonPass.textContent = "";
+      el.theoryLessonPass.hidden = true;
+    }
+    if (el.theoryHistoryFun) {
+      el.theoryHistoryFun.textContent = "Do not memorize the label first. Listen for the job: the setup chord puts a spotlight on the chord after it.";
+    }
+    if (el.theorySongLinks) {
+      el.theorySongLinks.textContent = "Use it in a song when a lyric lands, a phrase turns, or a plain chord change needs to feel more intentional.";
+    }
+    if (el.theoryGuidedStatus) {
+      el.theoryGuidedStatus.textContent = "Start with Listen 1. Then Listen 2. The name comes after your ear hears the difference.";
+    }
+    return;
+  }
+
+  if (el.theoryGuidedPathTitle) el.theoryGuidedPathTitle.textContent = "Guided Lesson Path";
+  if (el.theoryLessonPass) el.theoryLessonPass.hidden = false;
+  if (el.theoryLessonSteps) el.theoryLessonSteps.hidden = false;
   const stats = getTheoryLessonRunStats(lesson.id);
   const attemptsDone = stats?.attempts || 0;
   const examplesDone = stats?.examplePlays || 0;
@@ -8476,7 +10569,7 @@ function logGuidedTheoryAttempt() {
   stats.attempts += 1;
   stats.keyPresses += theoryState.runKeyboardPresses;
   theoryState.runKeyboardPresses = 0;
-  const areaByMode = { progression: "progressions", cadence: "progressions", scale: "scales", chord: "chords" };
+  const areaByMode = { progression: "progressions", cadence: "progressions", felt_grammar: "progressions", scale: "scales", chord: "chords" };
   const area = areaByMode[plan.practice?.mode] || "scales";
   trackRep(area, `guided-${lesson.id}`);
   saveProgress();
@@ -8560,6 +10653,13 @@ function playTheoryLessonAudio() {
   const lesson = getCurrentTheoryLesson();
   if (!lesson) return;
   stopTheoryLessonAudio();
+
+  if (buildGuidedTheoryPlan(lesson)?.feltGrammar) {
+    if (el.theoryGuidedStatus) {
+      el.theoryGuidedStatus.textContent = "This lesson skips robotic narration. Use the listening cards so the concept stays tied to sound.";
+    }
+    return;
+  }
 
   const url = progress.theoryAudioByLesson?.[lesson.id];
   if (url) {
@@ -8897,42 +10997,61 @@ function buildDescendingScalePatternMidi(root, patternKey, octave = 4, octaveCou
   return ascending.reverse();
 }
 
-function buildScalePlaybackPlan(root, patternKey, octaveCount = 1, hand = "right", motion = "parallel") {
+function scaleFingeringForDirection(notes, hand, direction = "up") {
+  if (direction === "down") {
+    return buildScaleFingering([...notes].reverse(), hand).reverse();
+  }
+  return buildScaleFingering(notes, hand);
+}
+
+function buildScalePlaybackPlan(root, patternKey, octaveCount = 1, hand = "right", motion = "parallel", direction = "up") {
+  const normalizedDirection = direction === "down" ? "down" : "up";
   const rightAscendingMidi = buildScalePatternMidi(root, patternKey, 4, octaveCount);
   const leftAscendingMidi = buildScalePatternMidi(root, patternKey, 3, octaveCount);
   const rightDescendingMidi = buildDescendingScalePatternMidi(root, patternKey, 4 + octaveCount, octaveCount);
   const leftDescendingMidi = buildDescendingScalePatternMidi(root, patternKey, 4, octaveCount);
 
   if (hand === "left") {
-    const notes = leftAscendingMidi.map(midiToNoteName);
-    const fingers = buildScaleFingering(notes, "left");
+    const midi = normalizedDirection === "down" ? leftDescendingMidi : leftAscendingMidi;
+    const notes = midi.map(midiToNoteName);
+    const fingers = scaleFingeringForDirection(notes, "left", normalizedDirection);
+    const directionLabel = normalizedDirection === "down" ? "down" : "up";
     return {
       events: notes.map((note, index) => ({ notes: [note], fingers: [fingers[index]] })),
-      label: "left hand",
+      label: `left hand, ${directionLabel}`,
       summary: notes.join(" - ")
     };
   }
 
   if (hand !== "both") {
-    const notes = rightAscendingMidi.map(midiToNoteName);
-    const fingers = buildScaleFingering(notes, "right");
+    const midi = normalizedDirection === "down" ? rightDescendingMidi : rightAscendingMidi;
+    const notes = midi.map(midiToNoteName);
+    const fingers = scaleFingeringForDirection(notes, "right", normalizedDirection);
+    const directionLabel = normalizedDirection === "down" ? "down" : "up";
     return {
       events: notes.map((note, index) => ({ notes: [note], fingers: [fingers[index]] })),
-      label: "right hand",
+      label: `right hand, ${directionLabel}`,
       summary: notes.join(" - ")
     };
   }
 
-  const rightMidi = motion === "contrary-in" ? rightDescendingMidi : rightAscendingMidi;
-  const leftMidi = motion === "contrary-out" ? leftDescendingMidi : leftAscendingMidi;
+  const isParallel = motion === "parallel";
+  const rightMidi = isParallel
+    ? (normalizedDirection === "down" ? rightDescendingMidi : rightAscendingMidi)
+    : motion === "contrary-in"
+      ? rightDescendingMidi
+      : rightAscendingMidi;
+  const leftMidi = isParallel
+    ? (normalizedDirection === "down" ? leftDescendingMidi : leftAscendingMidi)
+    : motion === "contrary-out"
+      ? leftDescendingMidi
+      : leftAscendingMidi;
   const rightNotes = rightMidi.map(midiToNoteName);
   const leftNotes = leftMidi.map(midiToNoteName);
-  const rightFingers = motion === "contrary-in"
-    ? buildScaleFingering([...rightNotes].reverse(), "right").reverse()
-    : buildScaleFingering(rightNotes, "right");
-  const leftFingers = motion === "contrary-out"
-    ? buildScaleFingering([...leftNotes].reverse(), "left").reverse()
-    : buildScaleFingering(leftNotes, "left");
+  const rightIsDescending = isParallel ? normalizedDirection === "down" : motion === "contrary-in";
+  const leftIsDescending = isParallel ? normalizedDirection === "down" : motion === "contrary-out";
+  const rightFingers = scaleFingeringForDirection(rightNotes, "right", rightIsDescending ? "down" : "up");
+  const leftFingers = scaleFingeringForDirection(leftNotes, "left", leftIsDescending ? "down" : "up");
   const length = Math.min(rightNotes.length, leftNotes.length);
   const events = [];
   for (let index = 0; index < length; index += 1) {
@@ -8945,7 +11064,7 @@ function buildScalePlaybackPlan(root, patternKey, octaveCount = 1, hand = "right
     ? "both hands, contrary outward"
     : motion === "contrary-in"
       ? "both hands, contrary inward"
-      : "both hands, together";
+      : `both hands, together ${normalizedDirection === "down" ? "down" : "up"}`;
   return {
     events,
     label: motionLabel,
@@ -9028,6 +11147,105 @@ function clearFingerOverlays() {
     const badge = keyEl.querySelector(".finger-number");
     if (badge) badge.remove();
   });
+}
+
+function clearWispyChordLabels() {
+  el.keyboard?.querySelectorAll(".wispy-chord-label").forEach((labelEl) => labelEl.remove());
+}
+
+function fadeWispyChordLabels() {
+  const labels = [...(el.keyboard?.querySelectorAll(".wispy-chord-label") || [])];
+  labels.forEach((labelEl) => {
+    labelEl.classList.add("is-releasing");
+    window.setTimeout(() => labelEl.remove(), 520);
+  });
+}
+
+function showWispyChordLabel(midiNotes = [], chordSymbol = "", stepIndex = 0, totalSteps = 0) {
+  if (!el.keyboard || !chordSymbol) return;
+  const notes = normalizeMidiCollection(midiNotes);
+  const keyRects = notes
+    .map((midi) => keyElsByMidi.get(midi))
+    .filter(Boolean)
+    .map((keyEl) => keyEl.getBoundingClientRect());
+  if (!keyRects.length) return;
+  const keyboardRect = el.keyboard.getBoundingClientRect();
+  if (keyboardRect.width <= 0 || keyboardRect.height <= 0) return;
+  const sequenceCount = Math.max(0, Number(totalSteps) || 0);
+  const sequenceIndex = Math.max(0, Number(stepIndex) || 0);
+  const chordCenterX = keyRects.reduce((sum, rect) => sum + rect.left - keyboardRect.left + rect.width / 2, 0) / keyRects.length;
+  const sequenceX = sequenceCount > 1
+    ? keyboardRect.width * ((sequenceIndex + 1) / (sequenceCount + 1))
+    : chordCenterX;
+  const labelEl = document.createElement("div");
+  labelEl.className = "wispy-chord-label";
+  labelEl.dataset.progressionStep = String(stepIndex);
+  labelEl.textContent = chordSymbol;
+  labelEl.style.left = `${Math.max(20, Math.min(keyboardRect.width - 20, sequenceX))}px`;
+  labelEl.style.top = "-1.72rem";
+  labelEl.style.setProperty("--wispy-delay", `${Math.max(0, Number(stepIndex) || 0) * 24}ms`);
+  el.keyboard.appendChild(labelEl);
+}
+
+function buildLeftHandChordFingerMap(midiNotes = []) {
+  const notes = normalizeMidiCollection(midiNotes);
+  const patterns = {
+    1: [1],
+    2: [5, 1],
+    3: [5, 3, 1],
+    4: [5, 3, 2, 1]
+  };
+  const fallback = [5, 4, 3, 2, 1];
+  const pattern = patterns[notes.length] || fallback.slice(0, notes.length);
+  return new Map(notes.map((midi, index) => [midi, pattern[index] || null]));
+}
+
+function buildRightHandChordFingerMap(midiNotes = []) {
+  const notes = normalizeMidiCollection(midiNotes);
+  const patterns = {
+    1: [1],
+    2: [1, 5],
+    3: [1, 3, 5],
+    4: [1, 2, 3, 5]
+  };
+  const fallback = [1, 2, 3, 4, 5];
+  const pattern = patterns[notes.length] || fallback.slice(0, notes.length);
+  return new Map(notes.map((midi, index) => [midi, pattern[index] || null]));
+}
+
+function buildProgressionChordFingerMap(midiNotes = [], hand = getProgressionFingeringHand()) {
+  return normalizeProgressionFingeringHand(hand) === "right"
+    ? buildRightHandChordFingerMap(midiNotes)
+    : buildLeftHandChordFingerMap(midiNotes);
+}
+
+function normalizeKeyboardFingerMap(midiNotes = [], fingers = null) {
+  const map = new Map();
+  if (fingers instanceof Map) {
+    fingers.forEach((finger, midi) => {
+      if (Number.isFinite(Number(midi)) && Number.isFinite(Number(finger))) {
+        map.set(Number(midi), Number(finger));
+      }
+    });
+    return map;
+  }
+  if (Array.isArray(fingers)) {
+    (Array.isArray(midiNotes) ? midiNotes : []).forEach((midi, index) => {
+      const finger = fingers[index];
+      if (Number.isFinite(Number(midi)) && Number.isFinite(Number(finger))) {
+        map.set(Number(midi), Number(finger));
+      }
+    });
+    return map;
+  }
+  if (fingers && typeof fingers === "object") {
+    Object.entries(fingers).forEach(([midi, finger]) => {
+      if (Number.isFinite(Number(midi)) && Number.isFinite(Number(finger))) {
+        map.set(Number(midi), Number(finger));
+      }
+    });
+  }
+  return map;
 }
 
 function clearPatternUiTimers() {
@@ -9310,6 +11528,24 @@ function progressionStyleLabel(value) {
   return PROGRESSION_STYLE_PATTERNS[mode]?.label || "Plain";
 }
 
+function normalizeProgressionFingeringHand(value) {
+  return value === "right" ? "right" : "left";
+}
+
+function getProgressionFingeringHand() {
+  return normalizeProgressionFingeringHand(progressionFingeringHand);
+}
+
+function syncProgressionHandControl() {
+  if (!el.progressionHandControl) return;
+  const activeHand = getProgressionFingeringHand();
+  el.progressionHandControl.querySelectorAll("button[data-progression-hand]").forEach((button) => {
+    const isActive = normalizeProgressionFingeringHand(button.dataset.progressionHand) === activeHand;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", isActive ? "true" : "false");
+  });
+}
+
 function buildProgressionPaletteChords(keyOrContext, item, voicingMode = "root position") {
   const context = typeof keyOrContext === "object"
     ? keyOrContext
@@ -9342,12 +11578,19 @@ function buildProgressionPaletteChords(keyOrContext, item, voicingMode = "root p
     : chords;
 }
 
-function applyVoiceLeadingToProgressionChords(chords = []) {
+function applyVoiceLeadingToProgressionChords(chords = [], startOctave = PROGRESSION_VOICE_LED_START_OCTAVE) {
+  const voiceLedStartOctave = Number.isFinite(startOctave)
+    ? startOctave
+    : PROGRESSION_VOICE_LED_START_OCTAVE;
   let previous = null;
   return chords.map((chord, idx) => {
-    const voicingOptions = buildChordVoicingOptions(chord.root, chord.quality, idx === 0 ? 3 : 3);
+    const voicingOptions = buildChordVoicingOptions(chord.root, chord.quality, voiceLedStartOctave);
     const best = !previous
-      ? chooseCenteredProgressionStart(voicingOptions)
+      ? {
+          inversion: "root position",
+          octave: voiceLedStartOctave,
+          midi: buildChordMidi(chord.root, chord.quality, "root position", voiceLedStartOctave)
+        }
       : voicingOptions.sort((a, b) => voiceLeadDistance(previous, a.midi) - voiceLeadDistance(previous, b.midi))[0];
     previous = best?.midi || chord.midi;
     return {
@@ -9447,8 +11690,7 @@ function chooseDiatonicQuality(degree, progressionName, index, context = {}) {
   const isMinorContext = context.mode === "minor" || context.quality === "minor";
 
   if (progressionName.includes("12-Bar")) {
-    if (index === 8 || index === 11) return "dom7";
-    return isMinorContext ? "minor" : "major";
+    return "dom7";
   }
 
   if (progressionName.includes("ii-V-I")) {
@@ -10281,17 +12523,23 @@ function playPianoVoice(midi, startTime, holdSeconds, velocity) {
   }
 }
 
-function highlightKeyboard(midiNotes, durationMs, restrictToWindow = false) {
+function highlightKeyboard(midiNotes, durationMs, restrictToWindow = false, fingers = null, options = {}) {
   const sourceNotes = restrictToWindow ? limitMidiToHighlightWindow(midiNotes) : midiNotes;
   const activeMidi = new Set(sourceNotes);
-  clearKeyboardHighlights();
+  const fingerMap = normalizeKeyboardFingerMap(sourceNotes, fingers);
+  clearKeyboardHighlights({ preserveWispyLabels: options.preserveWispyLabels === true });
 
   activeMidi.forEach((midi) => {
     const keyEl = keyElsByMidi.get(midi);
     if (!keyEl) return;
     keyEl.classList.add("active");
+    if (fingerMap.has(midi)) showFingerOnKey(keyEl, fingerMap.get(midi));
     keyHighlightTimers.set(midi, setTimeout(() => {
       keyEl.classList.remove("active");
+      if (fingerMap.has(midi)) {
+        const badge = keyEl.querySelector(".finger-number");
+        if (badge) badge.remove();
+      }
       keyHighlightTimers.delete(midi);
     }, durationMs));
   });
@@ -10307,11 +12555,15 @@ function highlightKeyboardHold(midiNotes, restrictToWindow = false) {
   });
 }
 
-function clearKeyboardHighlights() {
+function clearKeyboardHighlights(options = {}) {
   if (activePatternRunId) {
     activePatternRunId = 0;
     clearPatternUiTimers();
     clearFingerOverlays();
+  }
+  clearFingerOverlays();
+  if (options.preserveWispyLabels !== true) {
+    clearWispyChordLabels();
   }
   keyHighlightTimers.forEach((timerId) => clearTimeout(timerId));
   keyHighlightTimers.clear();
@@ -11103,7 +13355,7 @@ function createCoachMessage(role, content, extras = {}) {
   return {
     id: extras.id || `msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     role,
-    content: String(content || ""),
+    content: sanitizeCoachMessageText(content),
     createdAt: extras.createdAt || nowIsoString(),
     mode: extras.mode || "",
     warning: extras.warning || "",
@@ -11124,66 +13376,12 @@ function trimThreadTitleFromQuestion(question) {
 }
 
 function loadCoachThreads() {
-  try {
-    const raw = safeStorageGet(COACH_THREADS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((thread) => {
-        const id = String(thread?.id || "").trim();
-        const title = String(thread?.title || "").trim();
-        const messages = Array.isArray(thread?.messages)
-          ? thread.messages
-            .map((msg) => {
-              const role = msg?.role === "assistant" ? "assistant" : msg?.role === "user" ? "user" : "";
-              const content = String(msg?.content || "");
-              if (!role || !content.trim()) return null;
-              return createCoachMessage(role, content, {
-                id: String(msg?.id || "").trim() || undefined,
-                createdAt: String(msg?.createdAt || "").trim() || undefined,
-                mode: String(msg?.mode || "").trim(),
-                warning: String(msg?.warning || "").trim(),
-                artifact: msg?.artifact || null,
-                artifacts: msg?.artifacts || msg?.artifact || null,
-                pending: false
-              });
-            })
-            .filter(Boolean)
-          : [];
-        if (!id) return null;
-        return {
-          id,
-          title: title || defaultCoachThreadTitle(0),
-          createdAt: String(thread?.createdAt || "").trim() || nowIsoString(),
-          updatedAt: String(thread?.updatedAt || "").trim() || nowIsoString(),
-          messages
-        };
-      })
-      .filter(Boolean);
-  } catch {
-    return [];
-  }
+  safeStorageRemove(COACH_THREADS_STORAGE_KEY);
+  return [];
 }
 
 function saveCoachThreads() {
-  const serializable = coachState.threads.map((thread) => ({
-    id: thread.id,
-    title: thread.title,
-    createdAt: thread.createdAt,
-    updatedAt: thread.updatedAt,
-    messages: (Array.isArray(thread.messages) ? thread.messages : []).map((msg) => ({
-      id: msg.id,
-      role: msg.role,
-      content: msg.content,
-      createdAt: msg.createdAt,
-      mode: msg.mode || "",
-      warning: msg.warning || "",
-      artifact: msg.artifact || null,
-      artifacts: msg.artifacts || (msg.artifact ? [msg.artifact] : [])
-    }))
-  }));
-  safeStorageSet(COACH_THREADS_STORAGE_KEY, JSON.stringify(serializable));
+  safeStorageRemove(COACH_THREADS_STORAGE_KEY);
 }
 
 function loadCoachLessonStack() {
@@ -11284,7 +13482,7 @@ function renderCoachKanban() {
     const status = getCoachStackEntryStatus(normalized);
 
     const card = document.createElement("div");
-    card.className = "kanban-card";
+    card.className = `kanban-card${coachState.activeStackId === normalized.id ? " is-focused" : ""}`;
     card.dataset.stackId = normalized.id;
 
     const titleEl = document.createElement("div");
@@ -11313,11 +13511,22 @@ function renderCoachKanban() {
     const continueBtn = document.createElement("button");
     continueBtn.type = "button";
     continueBtn.textContent = "Continue";
+    continueBtn.title = "Continue this lesson in the coach dock";
     continueBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       continueCoachLessonFromStack(normalized.id);
     });
     actions.appendChild(continueBtn);
+
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.textContent = "Open";
+    openBtn.title = "Open as a full Theory lesson";
+    openBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openCoachLessonFromStack(normalized.id);
+    });
+    actions.appendChild(openBtn);
 
     const playBtn = document.createElement("button");
     playBtn.type = "button";
@@ -11407,6 +13616,29 @@ function renderCoachThreadPills() {
   });
 }
 
+function syncCoachThreadForCadences() {
+  if (!Array.isArray(coachState.threads) || !coachState.threads.length) return;
+  const active = getActiveCoachThread();
+  const canRenameActive = !active.messages?.length
+    || /^conversation\b/i.test(active.title || "");
+
+  if (canRenameActive) {
+    active.title = "Cadences";
+    active.updatedAt = nowIsoString();
+    coachState.activeThreadId = active.id;
+  } else {
+    const existing = coachState.threads.find((thread) => /^cadences$/i.test(thread.title || ""));
+    if (existing) {
+      coachState.activeThreadId = existing.id;
+    } else {
+      createCoachThread("Cadences");
+    }
+  }
+  saveCoachThreads();
+  renderCoachThreadPills();
+  renderCoachMessages();
+}
+
 function formatCoachTimestamp(iso) {
   const value = String(iso || "").trim();
   if (!value) return "";
@@ -11426,9 +13658,21 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
+function sanitizeCoachMessageText(value) {
+  return String(value || "")
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/__([^_\n]+)__/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/(^|\n)\s*-{3,}\s*(?=\n|$)/g, "$1")
+    .replace(/(^|\n)\s*[-*]\s+/g, "$1")
+    .replace(/(^|\s)\*([^*\n]+)\*(?=\s|$|[.,!?;:])/g, "$1$2")
+    .replace(/(^|\n)\s{0,3}#{1,4}\s+/g, "$1")
+    .trim();
+}
+
 function parseCoachDeepLinks(content) {
   if (!content) return "";
-  const escaped = escapeHtml(content);
+  const escaped = escapeHtml(sanitizeCoachMessageText(content));
   return escaped.replace(
     /\[\[([^\]|]+)\|([^\]]+)\]\]/g,
     (_, label, route) => {
@@ -11439,11 +13683,37 @@ function parseCoachDeepLinks(content) {
   );
 }
 
+function activateCoachLessonReturn(label = "Back to Coach") {
+  coachState.hasLessonReturn = true;
+  if (!el.coachReturnFocusBtn) return;
+  el.coachReturnFocusBtn.hidden = false;
+  el.coachReturnFocusBtn.textContent = label;
+  el.coachReturnFocusBtn.title = "Return to the AI Piano Coach";
+}
+
+function clearCoachLessonReturn() {
+  coachState.hasLessonReturn = false;
+  if (el.coachReturnFocusBtn) {
+    el.coachReturnFocusBtn.hidden = true;
+  }
+}
+
+function returnToCoachFromLesson() {
+  setMode("coach");
+  clearCoachLessonReturn();
+  setCoachMinimized(false);
+  if (el.coachInput) {
+    requestAnimationFrame(() => el.coachInput.focus());
+  }
+}
+
 function navigateToLesson(lessonId) {
   if (!lessonId) return;
   const lesson = typeof getLessonById === "function" ? getLessonById(lessonId) : null;
-  if (lesson && typeof switchMode === "function") {
-    switchMode("theory");
+  if (lesson) {
+    activateCoachLessonReturn();
+    setCoachMinimized(true);
+    setMode("theory");
     if (typeof highlightLesson === "function") highlightLesson(lessonId);
   } else {
     // Lesson not found in curriculum — log but do NOT force a mode switch.
@@ -11456,10 +13726,22 @@ function renderCoachMessages() {
   const thread = getActiveCoachThread();
   el.coachMessages.innerHTML = "";
   if (!thread.messages.length) {
-    const placeholder = document.createElement("div");
-    placeholder.className = "coach-message assistant";
-    placeholder.textContent = "What makes V want to resolve to I? Which chord feels like home in this key? How would Dorian sound different from natural minor?";
-    el.coachMessages.appendChild(placeholder);
+    const starterWrap = document.createElement("div");
+    starterWrap.className = "coach-message assistant coach-starter-message";
+    starterWrap.setAttribute("aria-label", "Starter questions");
+    [
+      "What makes V want to resolve to I?",
+      "Which chord feels like home in this key?",
+      "How would Dorian sound different from natural minor?"
+    ].forEach((question) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "coach-starter-question";
+      button.dataset.question = question;
+      button.textContent = question;
+      starterWrap.appendChild(button);
+    });
+    el.coachMessages.appendChild(starterWrap);
     return;
   }
 
@@ -11508,7 +13790,7 @@ function updatePendingAssistantMessage(thread, messageId, patch = {}) {
   const msg = thread.messages.find((entry) => entry.id === messageId);
   if (!msg) return;
   if (Object.prototype.hasOwnProperty.call(patch, "content")) {
-    msg.content = String(patch.content || "");
+    msg.content = sanitizeCoachMessageText(patch.content);
   }
   if (Object.prototype.hasOwnProperty.call(patch, "mode")) {
     msg.mode = patch.mode || "";
@@ -11530,28 +13812,22 @@ function updatePendingAssistantMessage(thread, messageId, patch = {}) {
 
 /* ═══════════════════════════════════════════
  * GENERATIVE UI — Artifact Type System
- * 7 types: chord_sequence, lesson_card, playable_score,
- *          kanban_task, theory_concept, quiz_challenge, practice_drill
+ * 4 types: chord_sequence, lesson_card, playable_score,
+ *          theory_concept
  * ═══════════════════════════════════════════ */
 
 const ARTIFACT_NORMALIZERS = {
   chord_sequence: normalizeChordSequenceArtifact,
   lesson_card: normalizeLessonCardArtifact,
   playable_score: normalizePlayableScoreArtifact,
-  kanban_task: normalizeKanbanTaskArtifact,
   theory_concept: normalizeTheoryConceptArtifact,
-  quiz_challenge: normalizeQuizChallengeArtifact,
-  practice_drill: normalizePracticeDrillArtifact,
 };
 
 const ARTIFACT_RENDERERS = {
   chord_sequence: renderArtifactChordSequence,
   lesson_card: renderArtifactLessonCard,
   playable_score: renderArtifactPlayableScore,
-  kanban_task: renderArtifactKanbanTask,
   theory_concept: renderArtifactTheoryConcept,
-  quiz_challenge: renderArtifactQuizChallenge,
-  practice_drill: renderArtifactPracticeDrill,
 };
 
 const COACH_ARTIFACT_MAX_ITEMS = 3;
@@ -11653,7 +13929,7 @@ function normalizeChordSequenceArtifact(artifact) {
       prompt: cleanCoachArtifactText(artifact?.quiz?.prompt) || `Play ${title} in another key.`,
       conceptId: cleanCoachArtifactText(artifact?.quiz?.conceptId, 80) || "core-harmony"
     },
-    actions: ["play", "try", "save_to_stack", "open_full_lesson"]
+    actions: ["play", "save_to_stack", "open_full_lesson"]
   };
 }
 
@@ -11689,23 +13965,6 @@ function normalizePlayableScoreArtifact(artifact) {
     key: cleanCoachArtifactText(artifact.key || "C", 16),
     bpm: clampCoachArtifactNumber(artifact.bpm, 120, 30, 240),
     actions: ["play", "loop", "speed"]
-  };
-}
-
-/* ── Kanban Task ── */
-function normalizeKanbanTaskArtifact(artifact) {
-  const title = cleanCoachArtifactText(artifact.title);
-  if (!title) return null;
-  const validLanes = ["todo", "in-progress", "done"];
-  const lane = validLanes.includes(artifact.lane) ? artifact.lane : "todo";
-  return {
-    id: createCoachArtifactId(artifact.id, "kanban_task"),
-    type: "kanban_task",
-    title,
-    lane,
-    desc: cleanCoachArtifactText(artifact.description || artifact.desc || ""),
-    lessonId: cleanCoachArtifactText(artifact.lessonId, 100) || null,
-    actions: ["add_to_board", "dismiss"]
   };
 }
 
@@ -11748,22 +14007,6 @@ function normalizeQuizChallengeArtifact(artifact) {
   };
 }
 
-/* ── Practice Drill ── */
-function normalizePracticeDrillArtifact(artifact) {
-  const title = cleanCoachArtifactText(artifact.title);
-  const instructions = cleanCoachArtifactText(artifact.instructions, COACH_ARTIFACT_MAX_LONG_TEXT);
-  if (!title || !instructions) return null;
-  return {
-    id: createCoachArtifactId(artifact.id, "practice_drill"),
-    type: "practice_drill",
-    title,
-    instructions,
-    durationSec: clampCoachArtifactNumber(artifact.durationSec, 60, 10, 600),
-    lessonId: cleanCoachArtifactText(artifact.lessonId, 100) || null,
-    actions: ["start", "skip"]
-  };
-}
-
 /* ═══════════════════════════════════════════
  * GENERATIVE UI — Artifact Renderers
  * Each returns a DOM element for a chat bubble
@@ -11794,7 +14037,7 @@ function setArtifactActionLabel(btn, icon, label) {
 
 /* ── Chord Sequence Renderer (existing, refactored) ── */
 function renderArtifactChordSequence(artifact) {
-  // Delegate to existing builder which handles Play/Try/Save/Open
+  // Delegate to existing builder which handles Play/Save/Open.
   return buildCoachArtifactCardFromChordSequence(artifact);
 }
 
@@ -11955,53 +14198,6 @@ function stopArtifactScoreSynth(synthControl) {
   }
 }
 
-/* ── Kanban Task Renderer ── */
-function renderArtifactKanbanTask(artifact) {
-  const card = document.createElement("div");
-  card.className = "coach-artifact-card coach-artifact-kanban";
-  card.dataset.artifactType = "kanban_task";
-
-  const laneColors = { todo: "#60a5fa", "in-progress": "#facc15", done: "#4ade80" };
-  const laneIcons = { todo: "📝", "in-progress": "⏳", done: "✅" };
-
-  const header = document.createElement("div");
-  header.className = "coach-artifact-header";
-  const laneBadge = document.createElement("span");
-  laneBadge.className = "artifact-lane-badge";
-  laneBadge.style.background = laneColors[artifact.lane] || "#94a3b8";
-  laneBadge.textContent = `${laneIcons[artifact.lane] || "📋"} ${artifact.lane}`;
-  header.appendChild(laneBadge);
-  card.appendChild(header);
-
-  const title = document.createElement("div");
-  title.className = "coach-artifact-title";
-  title.textContent = artifact.title;
-  card.appendChild(title);
-
-  if (artifact.desc) {
-    const desc = document.createElement("div");
-    desc.className = "coach-artifact-summary";
-    desc.textContent = artifact.desc;
-    card.appendChild(desc);
-  }
-
-  const actions = document.createElement("div");
-  actions.className = "coach-artifact-actions";
-  actions.appendChild(createArtifactAction("Add to Board", "📋", "action-primary", () => {
-    addCoachKanbanCardFromArtifact(artifact);
-    card.classList.add("artifact-added");
-    const addButton = card.querySelector(".action-primary");
-    setArtifactActionLabel(addButton, "✓", "Added");
-    addButton.disabled = true;
-  }));
-  actions.appendChild(createArtifactAction("Dismiss", "✕", "action-ghost", () => {
-    card.style.opacity = "0";
-    setTimeout(() => card.remove(), 300);
-  }));
-  card.appendChild(actions);
-  return card;
-}
-
 /* ── Theory Concept Renderer ── */
 function renderArtifactTheoryConcept(artifact) {
   const card = document.createElement("div");
@@ -12088,71 +14284,6 @@ function renderArtifactQuizChallenge(artifact) {
 
   card.appendChild(optionsContainer);
   return card;
-}
-
-/* ── Practice Drill Renderer ── */
-function renderArtifactPracticeDrill(artifact) {
-  const card = document.createElement("div");
-  card.className = "coach-artifact-card coach-artifact-drill";
-  card.dataset.artifactType = "practice_drill";
-
-  const title = document.createElement("div");
-  title.className = "coach-artifact-title";
-  title.textContent = `🏋️ ${artifact.title}`;
-  card.appendChild(title);
-
-  const instructions = document.createElement("div");
-  instructions.className = "coach-artifact-summary";
-  instructions.textContent = artifact.instructions;
-  card.appendChild(instructions);
-
-  const timerDisplay = document.createElement("div");
-  timerDisplay.className = "artifact-drill-timer";
-  timerDisplay.textContent = formatDrillTime(artifact.durationSec);
-  timerDisplay.hidden = true;
-  card.appendChild(timerDisplay);
-
-  const actions = document.createElement("div");
-  actions.className = "coach-artifact-actions";
-  let timerInterval = null;
-  let remaining = artifact.durationSec;
-
-  actions.appendChild(createArtifactAction("Start", "▶", "action-primary", (e) => {
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      setArtifactActionLabel(e.currentTarget, "▶", "Resume");
-      return;
-    }
-    timerDisplay.hidden = false;
-    setArtifactActionLabel(e.currentTarget, "⏸", "Pause");
-    timerInterval = setInterval(() => {
-      remaining--;
-      timerDisplay.textContent = formatDrillTime(remaining);
-      if (remaining <= 0) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        timerDisplay.textContent = "✓ Complete!";
-        timerDisplay.classList.add("drill-complete");
-        e.currentTarget.remove();
-      }
-    }, 1000);
-  }));
-
-  if (artifact.lessonId) {
-    actions.appendChild(createArtifactAction("Open Lesson", "📖", "action-secondary", () => {
-      navigateToLesson(artifact.lessonId);
-    }));
-  }
-
-  card.appendChild(actions);
-  return card;
-}
-
-function formatDrillTime(seconds) {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 /** Helper: add a kanban card from any artifact */
@@ -12463,17 +14594,6 @@ function buildCoachArtifactCardFromChordSequence(artifact) {
   });
   actions.appendChild(playBtn);
 
-  const tryBtn = document.createElement("button");
-  tryBtn.type = "button";
-  tryBtn.textContent = "Try";
-  const quizPanel = document.createElement("div");
-  quizPanel.className = "coach-artifact-quiz";
-  renderCoachArtifactQuizPanel(quizPanel, normalized);
-  tryBtn.addEventListener("click", () => {
-    startCoachArtifactTry(normalized, quizPanel);
-  });
-  actions.appendChild(tryBtn);
-
   const saveBtn = document.createElement("button");
   saveBtn.type = "button";
   saveBtn.textContent = "Save to Stack";
@@ -12491,7 +14611,6 @@ function buildCoachArtifactCardFromChordSequence(artifact) {
   actions.appendChild(openLessonBtn);
 
   card.appendChild(actions);
-  card.appendChild(quizPanel);
   return card;
 }
 
@@ -12558,13 +14677,11 @@ function mapArtifactTopic(artifact) {
   if (type.includes("scale")) return "progressions";
   if (type === "theory_concept") return "foundations";
   if (type === "quiz_challenge") return "ear-training";
-  if (type === "practice_drill") return "practice";
   return "progressions";
 }
 
 function describeCoachArtifactForLesson(artifact) {
   const type = String(artifact?.type || "").toLowerCase();
-  if (type === "practice_drill") return artifact.instructions || artifact.title;
   if (type === "quiz_challenge") return artifact.question || artifact.title;
   if (type === "theory_concept" && Array.isArray(artifact.facts) && artifact.facts.length) {
     return artifact.facts.join(" ");
@@ -12703,6 +14820,8 @@ function removeCoachLessonStackEntry(entryId) {
 
 function openTheoryLessonFromCoachStack(trackId, lessonId, title = "Lesson") {
   if (!trackId || !lessonId) return false;
+  activateCoachLessonReturn();
+  setCoachMinimized(true);
   setMode("theory");
   if (el.theoryTrackSelect) {
     el.theoryTrackSelect.value = trackId;
@@ -12721,6 +14840,21 @@ function openTheoryLessonFromCoachStack(trackId, lessonId, title = "Lesson") {
   return true;
 }
 
+function buildCoachStackFocusText(entry) {
+  const artifact = entry?.artifact || {};
+  const sequence = Array.isArray(artifact.sequence)
+    ? artifact.sequence
+      .map((step) => step?.chord || `${step?.root || ""}${step?.quality || ""}`.trim())
+      .filter(Boolean)
+      .join(" -> ")
+    : "";
+  return [
+    `Continuing here: ${entry?.title || "Lesson"}.`,
+    sequence ? `Listen first: ${sequence}.` : "Stay with the current piano surface first.",
+    "Use Play, then Try. Open the full lesson only when you want the larger Theory Studio version."
+  ].filter(Boolean).join("\n\n");
+}
+
 function continueCoachLessonFromStack(entryId) {
   const id = String(entryId || "").trim();
   if (!id) return;
@@ -12733,16 +14867,51 @@ function continueCoachLessonFromStack(entryId) {
     return;
   }
   const result = upsertCoachStackEntry(normalized.artifact, {
-    ensureLesson: true,
+    ensureLesson: false,
     bumpToTop: true
   });
-  if (!result?.entry?.trackId || !result?.entry?.lessonId) {
+  if (!result?.entry) {
     if (el.coachOutput) {
       el.coachOutput.textContent = "Unable to continue lesson from this artifact.";
     }
     return;
   }
   result.entry.lastOpenedAt = nowIsoString();
+  const focusedEntry = normalizeCoachLessonStackEntry(result.entry);
+  if (!focusedEntry) return;
+  coachState.activeStackId = focusedEntry.id;
+  setCoachMinimized(false);
+  coachState.lessonStack[0] = focusedEntry;
+  saveCoachLessonStack();
+  const thread = getActiveCoachThread();
+  if (!thread.messages.length || !thread.title || /^conversation\b/i.test(thread.title || "")) {
+    thread.title = trimThreadTitleFromQuestion(focusedEntry.title) || thread.title || defaultCoachThreadTitle(0);
+  }
+  pushCoachMessage(thread, createCoachMessage("assistant", buildCoachStackFocusText(focusedEntry), {
+    mode: "focus",
+    artifact: focusedEntry.artifact,
+    artifacts: [focusedEntry.artifact]
+  }));
+  saveCoachThreads();
+  renderCoachThreadPills();
+  renderCoachMessages();
+  renderCoachKanban();
+  emitFeelFeedback("soft", "Lesson focused in coach.", { haptic: true });
+}
+
+function openCoachLessonFromStack(entryId) {
+  const id = String(entryId || "").trim();
+  if (!id) return;
+  const existing = coachState.lessonStack.find((entry) => entry.id === id);
+  const normalized = normalizeCoachLessonStackEntry(existing);
+  if (!normalized) return;
+  const result = upsertCoachStackEntry(normalized.artifact, {
+    ensureLesson: true,
+    bumpToTop: true
+  });
+  if (!result?.entry?.trackId || !result?.entry?.lessonId) return;
+  result.entry.lastOpenedAt = nowIsoString();
+  coachState.activeStackId = result.entry.id;
   coachState.lessonStack[0] = normalizeCoachLessonStackEntry(result.entry);
   saveCoachLessonStack();
   renderCoachKanban();
@@ -12788,10 +14957,14 @@ function openCoachArtifactFullLesson(artifact) {
 
 function formatCoachMode(mode) {
   const key = String(mode || "").toLowerCase();
+  if (key === "focus") return "Coach focus";
   if (key === "ollama") return "Local Gemma (Ollama)";
   if (key === "openai") return "OpenAI";
   if (key === "pollinations") return "Cloud fallback model";
   if (key === "offline") return "Local smart tutor";
+  if (key === "local-action") return "App action";
+  if (key === "local-symbol") return "Music symbol";
+  if (key === "local-notation") return "Notation";
   return "Unknown";
 }
 
@@ -12803,19 +14976,211 @@ async function refreshCoachStatus() {
   /* No visible status bar in new chat UI */
 }
 
+function compactCoachText(value, maxLength = 650) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, Math.max(0, maxLength - 3)).trim()}...`;
+}
+
+function visibleElementText(node, maxLength = 650) {
+  if (!node || node.classList?.contains("is-hidden") || node.hidden) return "";
+  return compactCoachText(node.textContent, maxLength);
+}
+
+function getActivePaletteTeachingContext() {
+  if (!el.paletteTeachingPanel || el.paletteTeachingPanel.classList.contains("is-hidden") || el.paletteTeachingPanel.hidden) {
+    return null;
+  }
+  return {
+    heading: compactCoachText(el.paletteTeachingPanel.querySelector("h3")?.textContent || "", 120),
+    focus: compactCoachText(el.paletteTeachingPanel.querySelector(".palette-teaching-focus")?.textContent || "", 240),
+    shortText: visibleElementText(el.paletteTeachingPanel, 700)
+  };
+}
+
+function getCoachProgressSummary() {
+  const chordReps = Number(progress.chordReps || 0);
+  const progressionReps = Number(progress.progressionReps || 0);
+  const scaleReps = Number(progress.scaleReps || 0);
+  const arpeggioReps = Number(progress.arpeggioReps || 0);
+  return {
+    chordReps,
+    progressionReps,
+    scaleReps,
+    arpeggioReps,
+    summary: `chords ${chordReps}, progressions ${progressionReps}, scales ${scaleReps}, arpeggios ${arpeggioReps}`
+  };
+}
+
+function getCoachProgressionPaletteContext() {
+  const paletteContext = getProgressionPaletteContext();
+  const activeGroup = PROGRESSION_PALETTE_GROUPS.find((group) => group.id === activeProgressionPaletteGroupId)
+    || PROGRESSION_PALETTE_GROUPS[0];
+  const voicing = progressionVoicingLabel(getProgressionVoicingMode());
+  const style = progressionStyleLabel(getProgressionStyleMode());
+  const hand = getProgressionFingeringHand();
+  const selectedItem = findProgressionPaletteItem(el.progressionSelect?.value || "");
+  return {
+    keyCenter: paletteContext.label,
+    family: activeGroup?.title || "",
+    selectedProgression: selectedItem?.name || el.progressionSelect?.value || "",
+    selectedTagline: selectedItem?.tagline || "",
+    voicing,
+    style,
+    hand,
+    summary: `${paletteContext.label}, ${activeGroup?.title || "progressions"}, ${voicing}, ${style}, ${hand} hand`
+  };
+}
+
+function getCoachScaleStudioContext() {
+  const patternKey = resolveScalePatternKey(el.scaleTypeSelect?.value || "major");
+  const octaveCount = Number.parseInt(el.scaleOctaveSelect?.value || "1", 10) || 1;
+  const tonic = el.scaleRootSelect?.value || el.keySelect?.value || appState.root;
+  const scaleName = scalePatternLabel(patternKey);
+  const direction = el.scaleDirectionSelect?.value || "up";
+  return {
+    tonic,
+    scale: scaleName,
+    octaves: octaveCount,
+    hand: el.scaleHandSelect?.value || "right",
+    direction,
+    motion: el.scaleMotionSelect?.value || "parallel",
+    summary: `${tonic} ${scaleName}, ${octaveCount} octave${octaveCount === 1 ? "" : "s"}, ${direction}`
+  };
+}
+
+function getCoachCurrentStudyContext() {
+  const study = currentStudyContext && typeof currentStudyContext === "object" ? { ...currentStudyContext } : { type: "chord" };
+  if (appState.chordMode === "palette" && appState.paletteTab !== "chords" && study.type === "chord") {
+    return {
+      type: "palette",
+      tab: appState.paletteTab,
+      summary: el.chordTableTitle?.textContent || PALETTE_CONTEXT_TITLES[appState.paletteTab] || "Current palette"
+    };
+  }
+  if (study.type === "progression") {
+    study.summary = `Progression ${study.name || el.progressionSelect?.value || "selected"}`;
+  } else if (study.type === "cadence") {
+    study.summary = `Cadence ${study.name || getSelectedCadenceName()} in ${study.key || el.keySelect?.value || appState.root}`;
+  } else if (study.type === "scale") {
+    study.summary = `Scale row ${study.rowId || "selected"}${study.note ? `, note ${study.note}` : ""}`;
+  } else {
+    study.summary = `Chord ${study.label || `${appState.root}${CHORDS[appState.quality]?.short || ""}`}`;
+  }
+  return study;
+}
+
+function buildCoachContextQuestion() {
+  const context = coachRequestContext();
+  const paletteFocus = appState.chordMode === "palette" && appState.paletteTab !== "chords"
+    ? (context.paletteTeaching?.heading || context.surface?.tableTitle)
+    : "";
+  const focus = compactCoachText(paletteFocus || context.currentStudy?.summary || context.surface?.tableTitle || context.surface?.consoleTitle || "this screen", 160)
+    .replace(/[.?!]+$/g, "");
+  const keySuffix = String(focus).includes(context.key) ? "" : ` in ${context.key}`;
+  return `I'm looking at ${focus}${keySuffix}. Explain what I should hear, why it matters, and one thing to try right now.`;
+}
+
+function getCoachPanelElement() {
+  return document.querySelector(".coach-chat-panel");
+}
+
+function setCoachMinimized(isMinimized) {
+  coachState.isMinimized = Boolean(isMinimized);
+  if (coachState.isMinimized) {
+    setCoachBoardVisible(false);
+  }
+  const panel = getCoachPanelElement();
+  panel?.classList.toggle("is-minimized", coachState.isMinimized);
+  document.body.classList.toggle("coach-is-minimized", coachState.isMinimized);
+  if (el.coachMinimizeBtn) {
+    const buttonLabel = coachState.isMinimized ? "Expand coach" : "Minimize coach";
+    el.coachMinimizeBtn.title = buttonLabel;
+    el.coachMinimizeBtn.setAttribute("aria-label", buttonLabel);
+    el.coachMinimizeBtn.setAttribute("aria-expanded", coachState.isMinimized ? "false" : "true");
+    el.coachMinimizeBtn.classList.toggle("is-expanded", !coachState.isMinimized);
+  }
+}
+
+function setCoachBoardVisible(isVisible) {
+  coachState.isBoardVisible = Boolean(isVisible);
+  if (el.coachKanbanWrap) {
+    el.coachKanbanWrap.hidden = !coachState.isBoardVisible;
+  }
+  if (el.coachBoardToggleBtn) {
+    el.coachBoardToggleBtn.classList.toggle("is-active", coachState.isBoardVisible);
+    el.coachBoardToggleBtn.setAttribute("aria-expanded", coachState.isBoardVisible ? "true" : "false");
+    el.coachBoardToggleBtn.title = coachState.isBoardVisible ? "Hide lesson board" : "Show lesson board";
+  }
+}
+
+function buildCoachQuickPrompt(promptId) {
+  const context = coachRequestContext();
+  const focus = compactCoachText(
+    context.currentStudy?.summary
+    || context.surface?.tableTitle
+    || context.surface?.consoleTitle
+    || "this idea",
+    120
+  ).replace(/[.?!]+$/g, "");
+  const key = context.key || appState.root || "C";
+  if (promptId === "changed") {
+    return `What changed in ${focus}${focus.includes(key) ? "" : ` in ${key}`}?`;
+  }
+  if (promptId === "demo") {
+    return `Show me an example of ${focus}${focus.includes(key) ? "" : ` in ${key}`}.`;
+  }
+  return `What am I hearing in ${focus}${focus.includes(key) ? "" : ` in ${key}`}?`;
+}
+
+function applyCoachQuickPrompt(promptId) {
+  submitCoachStarterQuestion(buildCoachQuickPrompt(promptId));
+}
+
+function submitCoachStarterQuestion(question) {
+  if (!el.coachInput || coachState.isStreaming) return;
+  const prompt = String(question || "").trim();
+  if (!prompt) return;
+  setCoachBoardVisible(false);
+  setCoachMinimized(false);
+  el.coachInput.value = prompt;
+  void askCoach();
+}
+
 function coachRequestContext() {
   const cadenceName = getSelectedCadenceName();
   const cadenceProfile = getCadenceProfile(cadenceName);
+  const chordLabel = `${appState.root}${CHORDS[appState.quality].short}`;
+  const arpeggioLabel = `${el.arpRootSelect.value} ${el.arpTypeSelect.value}`;
+  const scaleLabel = `${el.scaleRootSelect.value} ${scalePatternLabel(resolveScalePatternKey(el.scaleTypeSelect.value))}`;
   return {
-    progress,
+    progressSummary: getCoachProgressSummary(),
     key: el.keySelect.value,
     progression: el.progressionSelect.value,
     cadence: cadenceName,
     cadenceEmotion: cadenceProfile.emotion,
-    chord: `${appState.root}${CHORDS[appState.quality].short}`,
-    arpeggio: `${el.arpRootSelect.value} ${el.arpTypeSelect.value}`,
-    scale: `${el.scaleRootSelect.value} ${scalePatternLabel(resolveScalePatternKey(el.scaleTypeSelect.value))}`,
-    tempo: appState.tempoBpm
+    chord: chordLabel,
+    arpeggio: arpeggioLabel,
+    scale: scaleLabel,
+    tempo: appState.tempoBpm,
+    learningMode: progress.labLearningMode === "play" ? "piano transfer" : "computer study / theory thinking",
+    surface: {
+      chordMode: appState.chordMode,
+      paletteTab: appState.paletteTab,
+      consoleTitle: compactCoachText(el.consoleContextTitle?.textContent || "", 120),
+      tableTitle: compactCoachText(el.chordTableTitle?.textContent || "", 120)
+    },
+    selection: {
+      chord: chordLabel,
+      progression: el.progressionSelect.value,
+      cadence: cadenceName,
+      arpeggio: arpeggioLabel,
+      scale: scaleLabel
+    },
+    currentStudy: getCoachCurrentStudyContext(),
+    progressionPalette: getCoachProgressionPaletteContext(),
+    scaleStudio: getCoachScaleStudioContext(),
+    paletteTeaching: getActivePaletteTeachingContext()
   };
 }
 
@@ -12830,6 +15195,162 @@ function buildCoachConversationPayload(thread, question) {
     context: coachRequestContext(),
     messages
   };
+}
+
+function getCoachActionKeyFromQuestion(question) {
+  const rawQuestion = String(question || "");
+  const explicitKey = rawQuestion.match(/\b([A-G](?:#|b)?)\s+(?:major|minor|blues|scale|chord)\b/i);
+  if (explicitKey?.[1] && !(explicitKey[1] === "a" && /\ba\s+blues\s+scale\b/.test(rawQuestion))) {
+    return normalizePitchClass(explicitKey[1]);
+  }
+  const inKey = rawQuestion.match(/\bin\s+([A-G](?:#|b)?)\b/i);
+  if (inKey?.[1]) return normalizePitchClass(inKey[1]);
+  return normalizePitchClass(el.scaleRootSelect?.value || el.keySelect?.value || appState.root || "C");
+}
+
+function detectCoachChordQuality(question) {
+  const q = String(question || "").toLowerCase();
+  if (/\bminor\b|\bmin\b|\bm\b/.test(q)) return "minor";
+  if (/\bdiminished\b|\bdim\b/.test(q)) return "diminished";
+  if (/\baugmented\b|\baug\b/.test(q)) return "augmented";
+  if (/\bmaj(?:or)?\s*7\b|\bmaj7\b/.test(q)) return "maj7";
+  if (/\bdominant\s*7\b|\b7\b/.test(q)) return "dom7";
+  return "major";
+}
+
+function stripOctave(noteName) {
+  return String(noteName || "").replace(/-?\d+$/, "");
+}
+
+function midiNoteToAbcPitch(midi) {
+  const pitchClass = ((midi % 12) + 12) % 12;
+  const octave = Math.floor(midi / 12) - 1;
+  const pitchMap = {
+    0: "C",
+    1: "^C",
+    2: "D",
+    3: "^D",
+    4: "E",
+    5: "F",
+    6: "^F",
+    7: "G",
+    8: "^G",
+    9: "A",
+    10: "^A",
+    11: "B"
+  };
+  let abc = pitchMap[pitchClass] || "C";
+  if (octave >= 5) {
+    abc = abc.replace(/[A-G]/, (letter) => letter.toLowerCase());
+    if (octave > 5) abc += "'".repeat(octave - 5);
+  } else if (octave < 4) {
+    abc += ",".repeat(4 - octave);
+  }
+  return abc;
+}
+
+function buildCoachChordScoreArtifact(root, quality = "major") {
+  const normalizedRoot = normalizePitchClass(root);
+  const normalizedQuality = CHORDS[quality] ? quality : "major";
+  const chordNotes = buildChordMidi(normalizedRoot, normalizedQuality, "root position", 4);
+  const symbol = chordSymbol(normalizedRoot, normalizedQuality);
+  const displayName = `${symbol} ${CHORDS[normalizedQuality]?.label || "chord"}`;
+  return {
+    type: "playable_score",
+    id: `coach-score-${symbol.replace(/[^a-z0-9]/gi, "-").toLowerCase()}`,
+    title: `${displayName} notation`,
+    key: normalizedRoot,
+    bpm: appState.tempoBpm || 80,
+    abc: [
+      "X:1",
+      `T:${displayName}`,
+      "M:4/4",
+      "L:1/1",
+      "K:C",
+      `"${symbol}"[${chordNotes.map(midiNoteToAbcPitch).join("")}] |]`
+    ].join("\n")
+  };
+}
+
+async function playCoachBluesScale(root) {
+  const normalizedRoot = normalizePitchClass(root);
+  const intervals = PENTATONIC_PALETTE_ROWS.find((row) => row.id === "blues")?.intervals || [0, 3, 5, 6, 7, 10];
+  const ascending = buildAscendingScaleMidiFromIntervals(normalizedRoot, intervals, 3, true);
+  const noteNames = buildAscendingDescendingSequence(ascending).map(midiToNoteName);
+  await playPatternScheduled({
+    notes: noteNames,
+    showFingers: false,
+    snapshot: true,
+    snapshotHoldMs: 2600
+  });
+  if (el.scaleOutput) {
+    el.scaleOutput.textContent = `${normalizedRoot} blues scale: ${noteNames.map(stripOctave).join(" - ")}`;
+  }
+  trackRep("scales", `${normalizedRoot} Blues`);
+  return noteNames.map(stripOctave);
+}
+
+async function handleLocalCoachAction(question) {
+  const q = String(question || "").toLowerCase();
+  const asksForNotation = /\b(notation|staff|sheet music|score)\b/.test(q);
+  const asksForSymbol = /\b(symbols?|markings?|signs?|notation|tempo\s+mark(?:ing)?s?)\b/.test(q);
+  const asksForSlow = /\b(slow|slowly|slower|slow\s+play|play\s+slow|play\s+slowly|slow\s+tempo|tempo\s+slow)\b/.test(q);
+  const asksToPlay = /\b(play|hear|sound|audible|audibly)\b/.test(q);
+  const asksForBluesScale = /\bblues\s+scale\b/.test(q);
+  const asksForChord = /\bchord\b/.test(q);
+
+  if (asksToPlay && asksForBluesScale) {
+    const root = getCoachActionKeyFromQuestion(question);
+    const noteNames = await playCoachBluesScale(root);
+    return {
+      mode: "local-action",
+      content: [
+        `Playing the ${root} blues scale now.`,
+        `Notes: ${noteNames.join(" - ")}.`,
+        "Listen for the blue note in the middle. It gives the scale that bent, bluesy color before it settles back to home."
+      ].join("\n\n")
+    };
+  }
+
+  if (asksForSymbol && asksForSlow) {
+    return {
+      mode: "local-symbol",
+      artifact: {
+        type: "theory_concept",
+        title: "Slow tempo markings",
+        facts: [
+          "rit. means ritardando: gradually slow down.",
+          "rall. means rallentando: also gradually slow down, often a little broader.",
+          "Adagio or Lento at the start means the whole passage begins slowly."
+        ],
+        relatedLessons: []
+      },
+      content: [
+        "For gradually slowing down, the common symbol is rit.",
+        "You may also see rall. for a similar gradual slowdown.",
+        "If the music should simply start slow, you are more likely to see a tempo word such as Adagio or Lento."
+      ].join("\n\n")
+    };
+  }
+
+  if (asksForNotation && asksForChord) {
+    const root = getCoachActionKeyFromQuestion(question);
+    const quality = detectCoachChordQuality(question);
+    const artifact = buildCoachChordScoreArtifact(root, quality);
+    const notes = buildChordMidi(root, quality, "root position", 4).map((midi) => stripOctave(midiToNoteName(midi)));
+    const displayName = `${chordSymbol(root, quality)} ${CHORDS[quality]?.label || "chord"}`;
+    return {
+      mode: "local-notation",
+      artifact,
+      content: [
+        `Here is ${displayName} on the staff.`,
+        `Chord tones: ${notes.join(" - ")}.`,
+        "Read it as a stacked chord: root on the bottom, then the third, then the fifth."
+      ].join("\n\n")
+    };
+  }
+
+  return null;
 }
 
 async function streamCoachResponse(payload, { onMeta, onDelta, onDone }) {
@@ -12881,6 +15402,7 @@ async function askCoach() {
   if (coachState.isStreaming) return;
   const question = el.coachInput.value.trim();
   if (!question) return;
+  setCoachMinimized(false);
 
   const thread = getActiveCoachThread();
   if (!thread.messages.length || !thread.title || thread.title.startsWith("Conversation")) {
@@ -12898,6 +15420,19 @@ async function askCoach() {
   if (el.coachTyping) el.coachTyping.hidden = false;
 
   try {
+    const localAction = await handleLocalCoachAction(question);
+    if (localAction) {
+      updatePendingAssistantMessage(thread, assistantMessage.id, {
+        content: localAction.content,
+        mode: localAction.mode || "local",
+        warning: "",
+        artifact: localAction.artifact || null,
+        artifacts: localAction.artifacts || (localAction.artifact ? [localAction.artifact] : []),
+        pending: false
+      });
+      return;
+    }
+
     const payload = buildCoachConversationPayload(thread, question);
     let finalDone = null;
     await streamCoachResponse(payload, {
@@ -12914,7 +15449,7 @@ async function askCoach() {
     });
 
     const normalizedArtifacts = normalizeCoachArtifacts(finalDone?.artifacts || finalDone?.artifact || null);
-    const finalText = String(finalDone?.assistantText || finalDone?.answer || "").trim()
+    const finalText = sanitizeCoachMessageText(finalDone?.assistantText || finalDone?.answer || "")
       || buildClientCoachFallback(question);
     updatePendingAssistantMessage(thread, assistantMessage.id, {
       content: finalText,
@@ -12946,13 +15481,16 @@ async function askCoach() {
 function buildClientCoachFallback(question) {
   const cadenceName = getSelectedCadenceName();
   const cadenceProfile = getCadenceProfile(cadenceName);
+  const context = coachRequestContext();
+  const surface = [context.surface?.consoleTitle, context.surface?.tableTitle].filter(Boolean).join(" / ");
+  const focus = context.currentStudy?.summary || context.selection?.chord || "the current idea";
   return [
-    "Coach fallback mode:",
-    `Question: ${question}.`,
-    `Key ${el.keySelect?.value || appState.root}, progression ${el.progressionSelect?.value || "I-vi-IV-V (Pop)"}, cadence ${cadenceName}.`,
-    `Emotional rationale: ${cadenceProfile.emotion}`,
-    "12-minute plan: 4 min progression shells (LH roots, RH 3rd/7th), 4 min smooth top-note voice-leading, 4 min motif improv over same changes."
-  ].join(" ");
+    `Short answer: connect your question to ${focus} in ${context.key}, then listen for what feels stable and what wants to move.`,
+    surface ? `Right now: ${surface}.` : "",
+    `What to listen for: ${cadenceName} should feel ${cadenceProfile.emotion}. If it does not, slow down and compare only the last two sounds.`,
+    `Demo in the app: use Play or a notation card to hear the idea once, then compare what changed.`,
+    "What changed: name the home sound first, then point to the note or chord that changed the feeling."
+  ].filter(Boolean).join("\n\n");
 }
 
 function todayKey() {
@@ -13105,9 +15643,8 @@ function debouncedCloudSync() {
   _cloudSyncTimer = setTimeout(() => {
     _cloudSyncTimer = null;
     if (window.BabyStepsAuth && window.BabyStepsAuth.isSignedIn()) {
-      const threads = coachState.threads || [];
       const stack = coachState.lessonStack || [];
-      window.BabyStepsAuth.saveProgressToCloud(progress, threads, stack);
+      window.BabyStepsAuth.saveProgressToCloud(progress, [], stack);
     }
   }, 2000);
 }
@@ -13204,9 +15741,8 @@ function initAuth() {
       window.BabyStepsAuth.ensureProfile();
 
       // First-login migration: push local data to cloud if cloud is empty
-      const localThreads = coachState.threads || [];
       const localStack = coachState.lessonStack || [];
-      await window.BabyStepsAuth.migrateLocalToCloud(progress, localThreads, localStack);
+      await window.BabyStepsAuth.migrateLocalToCloud(progress, [], localStack);
 
       // Load cloud data (cloud wins)
       const cloudData = await window.BabyStepsAuth.loadProgressFromCloud();
@@ -13292,8 +15828,15 @@ function hardResetProgress(event) {
   coachState.threads = [];
   coachState.activeThreadId = "";
   coachState.lessonStack = [];
+  coachState.activeStackId = "";
+  coachState.isBoardVisible = false;
+  coachState.isMinimized = true;
+  coachState.hasLessonReturn = false;
   coachState.quizSessions = {};
   initializeCoachThreads();
+  clearCoachLessonReturn();
+  setCoachBoardVisible(false);
+  setCoachMinimized(true);
   forceRenderStatsZero();
   renderProgress();
   if (el.chordDisplay) el.chordDisplay.textContent = "";
@@ -13965,12 +16508,6 @@ function renderBodyBeatUi() {
     el.bodyBeatBluetoothBtn.disabled = bodyBeatState.isRunning || bodyBeatState.status === "pairing" || !hasBluetooth;
     el.bodyBeatBluetoothBtn.title = hasBluetooth ? "Connect Soundbrenner haptic device" : "Web Bluetooth is not available in this browser";
   }
-  if (el.sessionHapticBtn) {
-    const hasBluetooth = Boolean(navigator.bluetooth);
-    el.sessionHapticBtn.disabled = bodyBeatState.isRunning || bodyBeatState.status === "pairing" || !hasBluetooth;
-    el.sessionHapticBtn.classList.toggle("is-active", bodyBeatState.status === "ready" || bodyBeatState.status === "locked");
-    el.sessionHapticBtn.title = hasBluetooth ? "Connect Soundbrenner haptic device" : "Web Bluetooth is not available in this browser";
-  }
   if (el.bodyBeatSimulatorBtn) {
     el.bodyBeatSimulatorBtn.disabled = bodyBeatState.isRunning || bodyBeatState.status === "pairing";
   }
@@ -14413,9 +16950,6 @@ function bindBodyBeatEvents() {
     void connectBodyBeatSimulator();
   });
   el.bodyBeatBluetoothBtn?.addEventListener("click", () => {
-    void connectBodyBeatBluetooth();
-  });
-  el.sessionHapticBtn?.addEventListener("click", () => {
     void connectBodyBeatBluetooth();
   });
   el.bodyBeatArmBtn?.addEventListener("click", toggleBodyBeatArm);

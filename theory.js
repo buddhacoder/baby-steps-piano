@@ -368,13 +368,11 @@ const THEORY_CURRICULUM = {
             },
             {
                 id: "progressions:secondary-dominants",
-                tier: 2, title: "Secondary Dominants",
-                desc: "V/V, V/ii — borrowing dominant tension to tonicize other chords.",
+                tier: 2, title: "From List To Sentence: The Magnet Chord",
+                desc: "Feel how a setup chord makes the next chord sound expected, earned, and full of direction.",
                 prerequisites: ["progressions:cadences", "chords:seventh"],
-                resources: [
-                    { label: "Musictheory.net — Secondary", url: "https://www.musictheory.net/lessons/57" }
-                ],
-                tags: ["progression", "secondary", "dominant", "tonicize"]
+                resources: [],
+                tags: ["progression", "secondary", "dominant", "magnet", "direction"]
             },
             {
                 id: "progressions:modal-interchange",

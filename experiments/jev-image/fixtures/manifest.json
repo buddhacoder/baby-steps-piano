@@ -1,0 +1,706 @@
+{
+  "version": 1,
+  "source": "Original programmatic SVG, rasterized with Playwright. No private or third-party images.",
+  "cases": [
+    {
+      "id": "case-01",
+      "file": "case-01.png",
+      "sha256": "1ad1808e722e5921b7da16b134ab1965dcacc7d8836b6966e5a863c473c932f2",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation -3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 24.335302500156224,
+        "meanEdgeDifference": 1.1793766607707865
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-02",
+      "file": "case-02.png",
+      "sha256": "3b073d21b7df8fb7e1b0c0fc225547c13c1551bbe3805b81cdc0e0d7ed498315",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 0; opacity 1",
+      "stats": {
+        "luminanceStdDev": 28.070977951665856,
+        "meanEdgeDifference": 1.5270915163689875
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-03",
+      "file": "case-03.png",
+      "sha256": "979a1278fc3fb9e53d03e150c2cf0ee1f758676337bd91691549c5c43499b833",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 33.854244689268086,
+        "meanEdgeDifference": 1.9776297888869883
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-04",
+      "file": "case-04.png",
+      "sha256": "6913cce0f03426ef38522084365f4fdb93ae00dd50ce9ed077ce24d585864427",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation -3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 16.718552182248533,
+        "meanEdgeDifference": 0.8789033752710089
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-05",
+      "file": "case-05.png",
+      "sha256": "5bd128a4ac1c66aff4c5001f083dfd7967ce6b633da482e86494834e7cda9942",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 0; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 16.041749463662477,
+        "meanEdgeDifference": 0.7474034709827284
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-06",
+      "file": "case-06.png",
+      "sha256": "3a5913e37a8b29554512c3fa1c0c892c792d55c1e65116425bdaaf978a88d4ab",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 14.75566875549795,
+        "meanEdgeDifference": 0.7483681439011374
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-07",
+      "file": "case-07.png",
+      "sha256": "7813fde7cfb22a4c3cb65116e8e4c0e6c7d99fe22d34a76632651a5a503394f2",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation -3; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 12.476126692993937,
+        "meanEdgeDifference": 0.6795056982478332
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-08",
+      "file": "case-08.png",
+      "sha256": "4280dee846036eee118832b5500ad39dc2cb7fa5524de29655aa6b62e94c4e09",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 0; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 12.030374870270327,
+        "meanEdgeDifference": 0.6913926169863743
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-09",
+      "file": "case-09.png",
+      "sha256": "f7756a5afd9e8759ff591b6907b749a5aa932e952770888e8c1f44cef9766ee0",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 3; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 11.355662192162598,
+        "meanEdgeDifference": 0.5925697035874454
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-10",
+      "file": "case-10.png",
+      "sha256": "0421e80b43bf040147c321cdd32ceb883396e99f92270bd99a89589778352412",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation -3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 22.941493700530224,
+        "meanEdgeDifference": 1.133089860303583
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-11",
+      "file": "case-11.png",
+      "sha256": "d9049c4166f671b868fa90ed243fd2a7e49f633cd912e2407772b1d17f6a3405",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 0; opacity 1",
+      "stats": {
+        "luminanceStdDev": 24.11141216516976,
+        "meanEdgeDifference": 1.1376880731519277
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-12",
+      "file": "case-12.png",
+      "sha256": "890cf9e45787f603acc3c1da1f28c69b252dba2bf4ca4eb674e0217708dd56d7",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 28.355323349078386,
+        "meanEdgeDifference": 1.609118890972683
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-13",
+      "file": "case-13.png",
+      "sha256": "d7b588c5eae1bd4e1127f457a1357c54a9eba86cc6c44402f10285703ae31d10",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation -3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 21.91040722547284,
+        "meanEdgeDifference": 1.2606652854994473
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-14",
+      "file": "case-14.png",
+      "sha256": "3aaf60a24911f73cf7f8950e355750d40c5073b9e9d5e86a8062e65395a79d38",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 0; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 16.60866186405421,
+        "meanEdgeDifference": 0.8519901351575447
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-15",
+      "file": "case-15.png",
+      "sha256": "8d016db2d216c51fd9efea7970c6fc39f5096b37119cd66837b2ce16891ab22b",
+      "provenance": "original_synthetic",
+      "expectedType": "chord_chart",
+      "expectedAction": "chord_chart",
+      "variant": "rotation 3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 16.2890789690036,
+        "meanEdgeDifference": 0.7981979469379967
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-16",
+      "file": "case-16.png",
+      "sha256": "4c2ae9410d7c1b945d9912d5e08367b13a4aec07982fd82e939899681f1be974",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation -3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 46.431062080293756,
+        "meanEdgeDifference": 4.7500174336723875
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-17",
+      "file": "case-17.png",
+      "sha256": "a5d01fe62a5c15562c7741c1dd2fb2b24f252b32b3638e1246a431ddd05496b2",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 0; opacity 1",
+      "stats": {
+        "luminanceStdDev": 49.42447976573063,
+        "meanEdgeDifference": 4.451037082461546
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-18",
+      "file": "case-18.png",
+      "sha256": "e32413bc70e566f4c1845870ef540df2629ed4cf311be32e4cc69398bc6037dc",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 46.43369195661309,
+        "meanEdgeDifference": 4.7440136393790215
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-19",
+      "file": "case-19.png",
+      "sha256": "b7f27384a70169fbae5ebe2c03b5540808107664a50b7ce4be855e6fa81180fb",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation -3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 30.21919458745614,
+        "meanEdgeDifference": 3.09446699442678
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-20",
+      "file": "case-20.png",
+      "sha256": "ec36830308b8173cd24804da4564f76c6ceb5e88c75ef2fa91625599c9c435a6",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 0; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 32.17779168601865,
+        "meanEdgeDifference": 2.903253167360907
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-21",
+      "file": "case-21.png",
+      "sha256": "eedaed6e319c0304a8d749c52aa13ba9f57751f5cb5e83eadb1a40eb9495a0e3",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 30.223563230675904,
+        "meanEdgeDifference": 3.093697297513664
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-22",
+      "file": "case-22.png",
+      "sha256": "fa553b5b75ad9b41855207c5125ef7fbce479b305903a0942ccc06ee54486978",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation -3; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 18.561138948992806,
+        "meanEdgeDifference": 1.8980583528778954
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-23",
+      "file": "case-23.png",
+      "sha256": "90529544949b1938ee7108e122019f0a2b2c520d48947b5a9cff8432fb214f3a",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 0; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 19.74486339766666,
+        "meanEdgeDifference": 1.7783755159681502
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-24",
+      "file": "case-24.png",
+      "sha256": "d7f13eaa9b5e170e02e9be455b8c97660bc08b019c839be2e462a8189f7c6700",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 3; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 18.564034051785097,
+        "meanEdgeDifference": 1.8935506386779812
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-25",
+      "file": "case-25.png",
+      "sha256": "81168026a89ab3070ab877595a83994364ee5c4c20c91ac4eaf7ace4ff336597",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation -3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 46.41867414345737,
+        "meanEdgeDifference": 4.749069540597069
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-26",
+      "file": "case-26.png",
+      "sha256": "867f0a69f12918ac3a4c6a76850d57e314a067d714881ed42f7cba86b2aa7fcb",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 0; opacity 1",
+      "stats": {
+        "luminanceStdDev": 49.415683772831194,
+        "meanEdgeDifference": 4.456264259501419
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-27",
+      "file": "case-27.png",
+      "sha256": "ca0c2c37760e6184610a503e573521a40dad22a27c120e3507c1bee71c0dd33a",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 46.43973571750377,
+        "meanEdgeDifference": 4.750327109360677
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-28",
+      "file": "case-28.png",
+      "sha256": "df580f7dbe556264ee74e657c625820cc611565f5c387badea661acd9a7657b4",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation -3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 30.215279371909514,
+        "meanEdgeDifference": 3.0971808614048943
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-29",
+      "file": "case-29.png",
+      "sha256": "44f86787accaccdf014f66cf538f0d17cae748b3772f04fa67bee7a51ec51125",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 0; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 32.18796790568776,
+        "meanEdgeDifference": 2.902126534022014
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-30",
+      "file": "case-30.png",
+      "sha256": "2a1f711427ae475dcd7bca6c5b76712d3cb3aa3e067219a1039c5a98f0604bfd",
+      "provenance": "original_synthetic",
+      "expectedType": "staff_notation",
+      "expectedAction": "staff_notation",
+      "variant": "rotation 3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 30.229728100551963,
+        "meanEdgeDifference": 3.089389706123735
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-31",
+      "file": "case-31.png",
+      "sha256": "d7f236e0edfb581d48de3c356ecdcfab203129d787c1c3dd14baffb69fa0fe72",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation -3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 69.45621010978772,
+        "meanEdgeDifference": 1.9399420793594
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-32",
+      "file": "case-32.png",
+      "sha256": "770ff1316040e5398a1d5f7c7cbdc3226e75eb03f8f7884caa159202d2b454cb",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation 0; opacity 1",
+      "stats": {
+        "luminanceStdDev": 72.58950804536231,
+        "meanEdgeDifference": 1.7259182240616813
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-33",
+      "file": "case-33.png",
+      "sha256": "4ae087ffb37a9280865442b0da4d7c5eed9d7f7b0ef79509cbc7783e4533614b",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation 3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 72.25162999028294,
+        "meanEdgeDifference": 1.8523749702653918
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-34",
+      "file": "case-34.png",
+      "sha256": "1fb179f20cf6abfa7fa75b349522956e165938ab5d79bae4e4bf4a8cf028418d",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation -3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 46.91053650183532,
+        "meanEdgeDifference": 1.1896944541963141
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-35",
+      "file": "case-35.png",
+      "sha256": "a707ef9044fb73573eda44262f40fa08d5b2d4f8bd3c47cdb7431fa5739a6908",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation 0; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 47.25308407246553,
+        "meanEdgeDifference": 1.15031528650101
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-36",
+      "file": "case-36.png",
+      "sha256": "945b41d860810cc8ad5aba9b9cce4568a0e060cb6f76520671a51dda6fdf545e",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation 3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 45.16972053820011,
+        "meanEdgeDifference": 1.2637242831300595
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-37",
+      "file": "case-37.png",
+      "sha256": "df1989ee11907652d1a9d8761270db30bec6a26d8a5dd28c523409ee000af887",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation -3; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 28.95058560605586,
+        "meanEdgeDifference": 0.7247263215083068
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-38",
+      "file": "case-38.png",
+      "sha256": "109c25cb58cb2dc6d1b209209b6a7353984a1ff84d660faa8dfc4cac712b33c1",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation 0; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 29.00067240255601,
+        "meanEdgeDifference": 0.704370853729241
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-39",
+      "file": "case-39.png",
+      "sha256": "8e9d05456620cc0ce45707f305531439873937c56fb213c82a9233364227bed6",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation 3; opacity 0.4",
+      "stats": {
+        "luminanceStdDev": 28.85857491171965,
+        "meanEdgeDifference": 0.7301628238276769
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-40",
+      "file": "case-40.png",
+      "sha256": "e0747f0e009b133fca60f93d11509ecc30479b95a595a6c498d46d982e2e785f",
+      "provenance": "original_synthetic",
+      "expectedType": "keyboard_diagram",
+      "expectedAction": "keyboard_diagram",
+      "variant": "rotation -3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 72.41368211630858,
+        "meanEdgeDifference": 1.849977706524348
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-41",
+      "file": "case-41.png",
+      "sha256": "ef52b62d41253a086fe56933f5864b3af94b5dd89d3b2bb909f646adc113b2ae",
+      "provenance": "original_synthetic",
+      "expectedType": "other",
+      "expectedAction": "unsupported",
+      "variant": "rotation -3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 32.94080934705845,
+        "meanEdgeDifference": 2.7716096953115
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-42",
+      "file": "case-42.png",
+      "sha256": "97bdabf658447a07b2f3136508e89213d2c8675c9bb6c32995975f76a9bc63e7",
+      "provenance": "original_synthetic",
+      "expectedType": "other",
+      "expectedAction": "unsupported",
+      "variant": "rotation 0; opacity 1",
+      "stats": {
+        "luminanceStdDev": 34.209969177405675,
+        "meanEdgeDifference": 2.683419706992075
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-43",
+      "file": "case-43.png",
+      "sha256": "23f1c4e7620349ae39fb1c4568dac06566b0295c80abc577926f7dd077fcc108",
+      "provenance": "original_synthetic",
+      "expectedType": "other",
+      "expectedAction": "unsupported",
+      "variant": "rotation 3; opacity 1",
+      "stats": {
+        "luminanceStdDev": 33.555063474595194,
+        "meanEdgeDifference": 2.8496743531456312
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-44",
+      "file": "case-44.png",
+      "sha256": "3908b0d16e018a609c09063e2e4bd00bcd35d9ecd3795072ce394f4602108784",
+      "provenance": "original_synthetic",
+      "expectedType": "other",
+      "expectedAction": "unsupported",
+      "variant": "rotation -3; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 21.850803672084968,
+        "meanEdgeDifference": 1.863627343633951
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-45",
+      "file": "case-45.png",
+      "sha256": "917bbb543a6309c408ee021e6414539410f853e6173e699af5b2e247bcac7127",
+      "provenance": "original_synthetic",
+      "expectedType": "other",
+      "expectedAction": "unsupported",
+      "variant": "rotation 0; opacity 0.65",
+      "stats": {
+        "luminanceStdDev": 22.543058878692868,
+        "meanEdgeDifference": 1.7945076928414816
+      },
+      "baselineAction": "manual"
+    },
+    {
+      "id": "case-46",
+      "file": "case-46.png",
+      "sha256": "b637c13f8deb35e3343866ccbf1a6eacf1585ade046eb3afe942b69e79d4c25f",
+      "provenance": "original_synthetic",
+      "expectedType": null,
+      "expectedAction": "retake",
+      "variant": "blank",
+      "stats": {
+        "luminanceStdDev": 0.0000026973983046972182,
+        "meanEdgeDifference": 0
+      },
+      "baselineAction": "retake"
+    },
+    {
+      "id": "case-47",
+      "file": "case-47.png",
+      "sha256": "430f2d0811b8a9834ca401627eb8544ce6ca171d4c1815632c6fd52ac704cedb",
+      "provenance": "original_synthetic",
+      "expectedType": null,
+      "expectedAction": "retake",
+      "variant": "heavy_blur",
+      "stats": {
+        "luminanceStdDev": 6.113060847061395,
+        "meanEdgeDifference": 0.0850519459369292
+      },
+      "baselineAction": "retake"
+    },
+    {
+      "id": "case-48",
+      "file": "case-48.png",
+      "sha256": "3933c9d67ea02f1d1b5c1494a129495ac08dde1aa08e54fe649922fc372c1643",
+      "provenance": "original_synthetic",
+      "expectedType": null,
+      "expectedAction": "retake",
+      "variant": "solid",
+      "stats": {
+        "luminanceStdDev": 0,
+        "meanEdgeDifference": 0
+      },
+      "baselineAction": "retake"
+    },
+    {
+      "id": "case-49",
+      "file": "case-49.png",
+      "sha256": "62ce11ffe19272c2854c274efc5a5cc91da6c3004b31099aea6f72a482cf6632",
+      "provenance": "original_synthetic",
+      "expectedType": null,
+      "expectedAction": "retake",
+      "variant": "near_invisible",
+      "stats": {
+        "luminanceStdDev": 0.22469981712459036,
+        "meanEdgeDifference": 0.02071493035207742
+      },
+      "baselineAction": "retake"
+    },
+    {
+      "id": "case-50",
+      "file": "case-50.png",
+      "sha256": "0bcd4a495c6f70eda46cd0ab961a3bed2160a991ea2c1239900e4b8406fee9f3",
+      "provenance": "original_synthetic",
+      "expectedType": null,
+      "expectedAction": "retake",
+      "variant": "covered",
+      "stats": {
+        "luminanceStdDev": 1.691478643081815,
+        "meanEdgeDifference": 0.00850992824962456
+      },
+      "baselineAction": "retake"
+    }
+  ]
+}

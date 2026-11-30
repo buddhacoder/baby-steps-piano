@@ -12,7 +12,7 @@
     rel="stylesheet" />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=20260212b" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=20260212b" />
-  <link rel="stylesheet" href="./styles.css?v=20260601h" />
+  <link rel="stylesheet" href="./styles.css?v=20260721teacherreset" />
 </head>
 
 <body>
@@ -80,7 +80,7 @@
     <section class="console" data-mode="compose practice create theory">
       <header class="console-head">
         <div>
-          <h2>Think in chords.</h2>
+          <h2 id="consoleContextTitle">Think in chords.</h2>
         </div>
       </header>
 
@@ -96,7 +96,7 @@
             <button class="chord-mode-option active" data-chord-mode="palette" role="tab" aria-selected="true"
               type="button">Chord Palette</button>
             <button class="chord-mode-option" data-chord-mode="circle" role="tab" aria-selected="false"
-              type="button">Circle</button>
+              type="button">Circle of Fifths</button>
             <button class="chord-mode-option" data-chord-mode="cadences" role="tab" aria-selected="false"
               type="button">Cadences</button>
           </div>
@@ -142,6 +142,8 @@
             <button class="active" type="button" data-cof-play-mode="note">Note</button>
             <button type="button" data-cof-play-mode="chord">Chord</button>
           </div>
+          <button id="cofDecoderShortcut" class="cof-decoder-shortcut" type="button"
+            aria-label="Open Chord Decoder wheel">Decoder</button>
         </div>
         <div id="cofInfo" class="cof-info"></div>
       </div>
@@ -161,6 +163,7 @@
           </div>
         </div>
         <div id="cadenceGrid" class="cadence-grid"></div>
+        <div id="cadenceInsightPanel" class="cadence-insight-panel" aria-live="polite"></div>
       </div>
 
       <section id="progressionPalettePanel" class="progression-palette-panel" aria-label="Progression palette">
@@ -188,8 +191,34 @@
                 <option value="latin">Latin</option>
                 <option value="swing">Swing</option>
                 <option value="classical">Classical</option>
+                <option value="world-gospel">Gospel world</option>
+                <option value="world-lofi">Lofi world</option>
+                <option value="world-bossa">Bossa world</option>
               </select>
             </label>
+            <div id="progressionHandControl" class="progression-hand-control" role="group" aria-label="Progression fingering hand">
+              <span>Hand</span>
+              <div class="progression-hand-switch" role="radiogroup" aria-label="Progression fingering hand">
+                <button class="progression-hand-button is-active" type="button" data-progression-hand="left"
+                  aria-label="Left hand fingering" aria-pressed="true" title="Left hand fingering">
+                  <svg class="progression-hand-icon progression-hand-icon-left" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M7.4 11.6V5.8c0-.7.5-1.2 1.2-1.2s1.2.5 1.2 1.2v5.4" />
+                    <path d="M9.8 11V4.7c0-.7.5-1.2 1.2-1.2s1.2.5 1.2 1.2v6.1" />
+                    <path d="M12.2 11V5.4c0-.7.5-1.2 1.2-1.2s1.2.5 1.2 1.2v6.4" />
+                    <path d="M14.6 12V7c0-.7.5-1.2 1.2-1.2S17 6.3 17 7v7.2c0 3-2.1 5.1-5.1 5.1h-.9c-2.1 0-3.5-.9-4.5-2.7l-1.7-3.1c-.3-.6-.1-1.3.5-1.6.5-.3 1.2-.2 1.6.3l.8 1.1" />
+                  </svg>
+                </button>
+                <button class="progression-hand-button" type="button" data-progression-hand="right"
+                  aria-label="Right hand fingering" aria-pressed="false" title="Right hand fingering">
+                  <svg class="progression-hand-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M7.4 11.6V5.8c0-.7.5-1.2 1.2-1.2s1.2.5 1.2 1.2v5.4" />
+                    <path d="M9.8 11V4.7c0-.7.5-1.2 1.2-1.2s1.2.5 1.2 1.2v6.1" />
+                    <path d="M12.2 11V5.4c0-.7.5-1.2 1.2-1.2s1.2.5 1.2 1.2v6.4" />
+                    <path d="M14.6 12V7c0-.7.5-1.2 1.2-1.2S17 6.3 17 7v7.2c0 3-2.1 5.1-5.1 5.1h-.9c-2.1 0-3.5-.9-4.5-2.7l-1.7-3.1c-.3-.6-.1-1.3.5-1.6.5-.3 1.2-.2 1.6.3l.8 1.1" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
         <div id="progressionPaletteTabs" class="progression-palette-tabs" role="tablist"
@@ -199,6 +228,55 @@
           Choose a progression to see the chords, hear the movement, and understand why it works.
         </div>
       </section>
+
+      <section id="flashCardPanel" class="flash-card-panel" aria-label="Flash card lab"></section>
+
+      <section id="chordDictionaryPanel" class="chord-dictionary-panel" aria-label="Pocket chord dictionary"></section>
+
+      <section id="scaleStudioPanel" class="scale-studio-panel is-hidden" aria-label="Scales Studio">
+        <div class="scale-studio-head">
+          <div>
+            <p class="eyebrow">Scales Studio</p>
+            <h3>Shape the scale practice.</h3>
+          </div>
+          <button id="playScaleBtn" class="btn-primary scale-studio-play" type="button">Play Scale</button>
+        </div>
+        <div class="scale-studio-controls">
+          <label>Tonic<select id="scaleRootSelect"></select></label>
+          <label>Scale<select id="scaleTypeSelect"></select></label>
+          <label>Octaves
+            <select id="scaleOctaveSelect">
+              <option value="1" selected>1 octave</option>
+              <option value="2">2 octaves</option>
+              <option value="3">3 octaves</option>
+            </select>
+          </label>
+          <label>Hands
+            <select id="scaleHandSelect">
+              <option value="right" selected>Right hand</option>
+              <option value="left">Left hand</option>
+              <option value="both">Both hands</option>
+            </select>
+          </label>
+          <label>Direction
+            <select id="scaleDirectionSelect">
+              <option value="up" selected>Up</option>
+              <option value="down">Down</option>
+            </select>
+          </label>
+          <label>Motion
+            <select id="scaleMotionSelect">
+              <option value="parallel" selected>Together / parallel</option>
+              <option value="contrary-out">Contrary / outward</option>
+              <option value="contrary-in">Contrary / inward</option>
+            </select>
+          </label>
+        </div>
+        <div id="scaleOutput" class="scale-studio-output" aria-live="polite"></div>
+      </section>
+
+      <section id="paletteTeachingPanel" class="palette-teaching-panel is-hidden" aria-live="polite"
+        aria-label="Palette teaching panel"></section>
 
       <div id="metronome" class="metronome">
         <div class="metronome-visual">
@@ -218,33 +296,6 @@
           </button>
         </div>
       </div>
-      <section id="bodyBeatPanel" class="body-beat-panel" data-body-beat-state="disconnected"
-        aria-label="Body Beat wearable haptics">
-        <div class="body-beat-head">
-          <div>
-            <p class="eyebrow">Body Beat</p>
-            <h3>Wearable pulse</h3>
-          </div>
-          <span id="bodyBeatStatusPill" class="body-beat-status-pill">Disconnected</span>
-        </div>
-        <div class="body-beat-controls" role="group" aria-label="Body Beat controls">
-          <button id="bodyBeatBluetoothBtn" class="btn-primary" type="button">Haptic</button>
-          <button id="bodyBeatSimulatorBtn" class="btn-tonal" type="button">Simulator</button>
-          <button id="bodyBeatArmBtn" class="btn-primary" type="button" aria-pressed="false">Arm</button>
-          <button id="bodyBeatStopBtn" class="btn-tonal" type="button">Stop</button>
-        </div>
-        <div class="body-beat-readout">
-          <span id="bodyBeatDeviceLabel">No wearable</span>
-          <span id="bodyBeatBpmLabel">100 BPM</span>
-          <span id="bodyBeatSyncLabel">Sync off</span>
-        </div>
-        <div id="bodyBeatPulseRail" class="body-beat-pulse-rail" aria-label="Body Beat pulse monitor">
-          <span class="body-beat-pulse-dot" data-beat="1"></span>
-          <span class="body-beat-pulse-dot" data-beat="2"></span>
-          <span class="body-beat-pulse-dot" data-beat="3"></span>
-          <span class="body-beat-pulse-dot" data-beat="4"></span>
-        </div>
-      </section>
       <div class="console-live-output" aria-live="polite">
         <p id="chordDisplay" class="output"></p>
         <div id="progressionOutput" class="agent-output"></div>
@@ -255,7 +306,7 @@
       <div class="key-center-drawer-head">
         <h3>Quick Controls</h3>
       </div>
-      <p class="key-center-drawer-copy">Keep this small: tempo, mode, and key center. The musical work stays on the main page.</p>
+      <p class="key-center-drawer-copy">Keep this small: tempo, mode, haptics, and key center. The musical work stays on the main page.</p>
       <div class="drawer-sections">
         <section class="drawer-section drawer-global-controls">
           <h4>Session Controls</h4>
@@ -273,7 +324,6 @@
               <option value="0.3333333333333333">Eighth Triplet</option>
               <option value="0.16666666666666666">Sixteenth Triplet</option>
             </select>
-            <button id="sessionHapticBtn" type="button" class="session-haptic-btn">Haptic</button>
           </div>
           <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="workspace mode">
             <button class="mode-pill active" data-mode-target="compose" role="tab" aria-selected="true">Explore</button>
@@ -283,6 +333,33 @@
             <button class="mode-pill" data-mode-target="theory" role="tab" aria-selected="false">Theory</button>
             <button class="mode-pill" data-mode-target="scanner" role="tab" aria-selected="false">Scanner</button>
           </div>
+          <section id="bodyBeatPanel" class="body-beat-panel" data-body-beat-state="disconnected"
+            aria-label="Body Beat wearable haptics">
+            <div class="body-beat-head">
+              <div>
+                <p class="eyebrow">Body Beat</p>
+                <h3>Wearable pulse</h3>
+              </div>
+              <span id="bodyBeatStatusPill" class="body-beat-status-pill">Disconnected</span>
+            </div>
+            <div class="body-beat-controls" role="group" aria-label="Body Beat controls">
+              <button id="bodyBeatBluetoothBtn" class="btn-primary" type="button">Haptic</button>
+              <button id="bodyBeatSimulatorBtn" class="btn-tonal" type="button">Simulator</button>
+              <button id="bodyBeatArmBtn" class="btn-primary" type="button" aria-pressed="false">Arm</button>
+              <button id="bodyBeatStopBtn" class="btn-tonal" type="button">Stop</button>
+            </div>
+            <div class="body-beat-readout">
+              <span id="bodyBeatDeviceLabel">No wearable</span>
+              <span id="bodyBeatBpmLabel">100 BPM</span>
+              <span id="bodyBeatSyncLabel">Sync off</span>
+            </div>
+            <div id="bodyBeatPulseRail" class="body-beat-pulse-rail" aria-label="Body Beat pulse monitor">
+              <span class="body-beat-pulse-dot" data-beat="1"></span>
+              <span class="body-beat-pulse-dot" data-beat="2"></span>
+              <span class="body-beat-pulse-dot" data-beat="3"></span>
+              <span class="body-beat-pulse-dot" data-beat="4"></span>
+            </div>
+          </section>
         </section>
 
         <section class="drawer-section" data-mode="compose practice create coach">
@@ -504,39 +581,6 @@
         <div id="arpOutput" class="agent-output"></div>
       </article>
 
-      <article class="panel" data-mode="compose practice">
-        <h2>Scales Studio</h2>
-        <div class="form-grid">
-          <label>Tonic<select id="scaleRootSelect"></select></label>
-          <label>Scale<select id="scaleTypeSelect"></select></label>
-          <label>Octaves
-            <select id="scaleOctaveSelect">
-              <option value="1" selected>1 octave</option>
-              <option value="2">2 octaves</option>
-              <option value="3">3 octaves</option>
-            </select>
-          </label>
-          <label>Hands
-            <select id="scaleHandSelect">
-              <option value="right" selected>Right hand</option>
-              <option value="left">Left hand</option>
-              <option value="both">Both hands</option>
-            </select>
-          </label>
-          <label>Motion
-            <select id="scaleMotionSelect">
-              <option value="parallel" selected>Together / parallel</option>
-              <option value="contrary-out">Contrary / outward</option>
-              <option value="contrary-in">Contrary / inward</option>
-            </select>
-          </label>
-        </div>
-        <div class="button-row">
-          <button id="playScaleBtn" class="btn-tonal">Play Scale</button>
-        </div>
-        <div id="scaleOutput" class="agent-output"></div>
-      </article>
-
       <article class="panel wide piano-lab-panel" data-mode="compose create" hidden>
         <div class="lab-head">
           <div>
@@ -617,14 +661,32 @@
         <div id="savedLabIdeas" class="saved-lab-ideas"></div>
       </article>
 
-      <article class="panel wide panel-feature coach-chat-panel" data-mode="compose create coach">
+      <article class="panel wide panel-feature coach-chat-panel" data-mode="compose create coach theory">
         <div class="coach-header">
           <h2>🎹 AI Piano Coach</h2>
+          <div id="coachQuickPrompts" class="coach-quick-prompts" aria-label="Suggested coach questions">
+            <button type="button" data-coach-prompt="hear">What am I hearing?</button>
+            <button type="button" data-coach-prompt="changed">What changed?</button>
+            <button type="button" data-coach-prompt="demo">Show me an example</button>
+          </div>
+          <div class="coach-header-actions">
+            <button id="coachReturnFocusBtn" class="coach-header-btn coach-return-focus-btn" type="button"
+              title="Back to coach" hidden>Back to Coach</button>
+            <button id="coachBoardToggleBtn" class="coach-header-btn" type="button" aria-expanded="false"
+              aria-controls="coachKanbanWrap" title="Show lesson board">Board</button>
+            <button id="coachNewThreadBtn" class="coach-new-thread-btn" type="button" aria-label="New thread"
+              title="New thread">＋</button>
+            <button id="coachMinimizeBtn" class="coach-header-btn coach-minimize-btn" type="button"
+              aria-label="Expand coach" aria-expanded="false" title="Expand coach">
+              <span class="coach-minimize-icon" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="coach-thread-row">
           <div id="coachThreadPills" class="coach-thread-pills" role="tablist">
             <!-- JS renders thread pills here -->
           </div>
-          <button id="coachNewThreadBtn" class="coach-new-thread-btn" type="button" aria-label="New thread"
-            title="New thread">＋</button>
         </div>
 
         <div id="coachMessages" class="coach-messages" aria-live="polite">
@@ -640,12 +702,12 @@
         <div class="coach-input-bar">
           <button id="coachUseContextBtn" class="coach-context-btn" type="button" aria-label="Use current selections"
             title="Auto-fill context">✦</button>
-          <input type="text" id="coachInput" class="coach-input" placeholder="Ask about voicings, drills, theory…"
+          <input type="text" id="coachInput" class="coach-input" placeholder="Ask what you are hearing, what changed, or what to try next..."
             autocomplete="off" />
           <button id="coachAskBtn" class="coach-send-btn" type="button" aria-label="Send">➤</button>
         </div>
 
-        <section class="coach-kanban-wrap" aria-label="Lesson board">
+        <section id="coachKanbanWrap" class="coach-kanban-wrap" aria-label="Lesson board" hidden>
           <h3 class="coach-kanban-title">Lesson Board</h3>
           <div class="coach-kanban" id="coachKanban">
             <div class="kanban-lane" data-lane="todo">
@@ -832,17 +894,18 @@
       </article>
 
       <article class="panel wide theory-course" data-mode="theory">
-        <h2>Theory Course Studio</h2>
-        <p class="theory-intro">Topic-based modules with audio lesson support, infographic explainers, embedded video,
-          and lesson progress tracking.</p>
+        <h2>Theory Lessons</h2>
+        <p class="theory-intro">Start with sound. Feel the musical job. Name the theory after the ear has a place to put it.</p>
 
         <div class="theory-grid">
           <aside class="theory-sidebar">
             <label>Track
               <select id="theoryTrackSelect"></select>
             </label>
+            <div id="theoryLessonList" class="theory-lesson-list"></div>
+            <div id="theoryProgressSummary" class="agent-output"></div>
             <details class="theory-advanced">
-              <summary>Generate Custom Pack</summary>
+              <summary>Custom lesson packs</summary>
               <div class="theory-pack-builder">
                 <label>Pack Topic
                   <select id="theoryPackTopicSelect">
@@ -873,8 +936,6 @@
                 <div id="theoryPackStatus" class="agent-output"></div>
               </div>
             </details>
-            <div id="theoryLessonList" class="theory-lesson-list"></div>
-            <div id="theoryProgressSummary" class="agent-output"></div>
           </aside>
 
           <section class="theory-main">
@@ -889,7 +950,7 @@
             </div>
 
             <div class="theory-guided-path">
-              <h4>Guided Lesson Path</h4>
+              <h4 id="theoryGuidedPathTitle">Guided Lesson Path</h4>
               <div id="theoryLessonObjective" class="agent-output"></div>
               <div id="theoryLessonSteps" class="agent-output"></div>
               <div id="theoryLessonPass" class="agent-output"></div>
@@ -905,7 +966,7 @@
               <div id="theorySongLinks" class="agent-output"></div>
             </div>
 
-            <details class="theory-advanced">
+            <details id="theoryAdvancedTools" class="theory-advanced">
               <summary>Advanced Lesson Tools</summary>
               <div class="form-grid theory-audio-row">
                 <label>NotebookLM Audio URL
@@ -961,12 +1022,13 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="./supabase.js?v=20260522a"></script>
-  <script src="./theory.js?v=20260210a"></script>
+  <script src="./theory.js?v=20260721teacherreset"></script>
   <script src="./data/practice-paths.js?v=20260511a"></script>
   <script src="./data/repertoire.seed.js?v=20260214a"></script>
   <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@rnbo/js@1.4.2/dist/rnbo.webaudio.js"></script>
-  <script src="./app.js?v=20260602a"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@5.0.0/build/cjs/vexflow.js"></script>
+  <script src="./app.js?v=20260721teacherreset"></script>
 </body>
 
 </html>
