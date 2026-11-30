@@ -1,0 +1,165 @@
+/* Checks every theory card audio spec and the spaced-repetition helpers. */
+const fs = require("fs");
+const path = require("path");
+const model = require("../theory-cards-model");
+
+const deckPath = path.join(__dirname, "..", "data", "theory-cards.json");
+const deck = JSON.parse(fs.readFileSync(deckPath, "utf8"));
+const cards = deck.cards;
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(message);
+  }
+}
+
+assert(Array.isArray(cards) && cards.length === 350, "expected 350 cards");
+assert(deck.meta && deck.meta.card_count === 350, "meta card_count");
+
+let audioCards = 0;
+let textCards = 0;
+cards.forEach((card) => {
+  assert(card.id && card.front && card.back && card.why && card.category, `missing fields on ${card.id}`);
+  if (!card.audio) {
+    textCards += 1;
+    assert(model.expandCardAudio(card.audio) === null, `${card.id} should not expand`);
+    return;
+  }
+  audioCards += 1;
+  const spec = model.expandCardAudio(card.audio);
+  assert(spec && spec.events.length > 0, `${card.id} produced no notes`);
+  assert(spec.durationSec > 0 && spec.durationSec < 20, `${card.id} duration ${spec.durationSec}`);
+  let previous = -1;
+  spec.events.forEach((event) => {
+    assert(event.startSec >= previous - 0.0001, `${card.id} events out of order`);
+    previous = event.startSec;
+    assert(event.holdSec >= 0.03, `${card.id} hold too short`);
+    assert(event.velocity > 0 && event.velocity <= 1, `${card.id} velocity`);
+    assert(event.midi.length > 0, `${card.id} empty sounding event`);
+    event.midi.forEach((midi) => {
+      assert(Number.isInteger(midi) && midi >= 21 && midi <= 108, `${card.id} midi ${midi}`);
+    });
+  });
+  const soundedUntil = spec.events.reduce((max, event) => Math.max(max, event.startSec + event.holdSec), 0);
+  assert(Math.abs(spec.durationSec - Math.max(soundedUntil, spec.durationSec)) < 0.001, `${card.id} duration`);
+  assert(Array.isArray(spec.frames) && spec.frames.length > 0, `${card.id} frames`);
+});
+
+assert(audioCards === 324, `expected 324 audio cards, got ${audioCards}`);
+assert(textCards === 26, `expected 26 text cards, got ${textCards}`);
+
+const byId = Object.fromEntries(cards.map((card) => [card.id, card]));
+
+const lowKey = model.expandCardAudio(byId["key-a0"].audio);
+assert(lowKey.events.length === 1 && lowKey.events[0].midi[0] === 21, "A0 should still be scheduled");
+
+const rest = model.expandCardAudio(byId["rhy-quarter-rest"].audio);
+assert(rest.events.length === 2, "quarter rest should keep both notes");
+assert(rest.events[0].startSec === 0, "first note on the beat");
+assert(Math.abs(rest.events[1].startSec - 2) < 0.0001, "note after a quarter rest at 60 BPM starts at 2s");
+
+const unison = model.expandCardAudio(byId["int-perfect-unison"].audio);
+assert(unison.events.length === 3, "unison is melodic then harmonic");
+assert(unison.events[0].midi.length === 1 && unison.events[1].midi.length === 1, "melodic unison notes");
+assert(unison.events[2].midi.length === 1 && unison.events[2].midi[0] === 60, "harmonic unison is one pitch");
+
+const major = model.expandCardAudio(byId["chord-major"].audio);
+assert(major.events.length === 4, "block then broken major triad");
+assert(major.events[0].midi.join(",") === "60,64,67", "blocked triad keeps all notes together");
+assert(major.events[1].midi.length === 1 && major.events[2].midi.length === 1 && major.events[3].midi.length === 1, "broken notes");
+
+const tonic = model.expandCardAudio(byId["fn-tonic"].audio);
+assert(tonic.events.length === 1 && tonic.events[0].midi.length === 4, "block chord is one event");
+
+const whole = model.expandCardAudio(byId["rhy-whole-note"].audio);
+assert(whole.events.length === 5, "click track plus whole note");
+const starting = whole.events.filter((event) => event.startSec === 0);
+assert(starting.length === 2, "layers start together");
+
+const poly = model.expandCardAudio(byId["rhy-polyrhythm"].audio);
+assert(poly.events.length > 8, "polyrhythm has both layers");
+assert(poly.durationSec > 7 && poly.durationSec < 9, "polyrhythm stays near 8 seconds");
+
+const today = "2026-11-30";
+const again = model.gradeRecord(null, "again", today);
+assert(again.due === "2026-12-01" && again.repetitions === 0 && again.interval === 1, "again is due tomorrow");
+assert(again.ease >= 1.3, "ease floor");
+
+const good = model.gradeRecord(null, "good", today);
+assert(good.due === "2026-12-01" && good.repetitions === 1 && good.interval === 1, "first good is 1 day");
+const secondGood = model.gradeRecord(good, "good", good.due);
+assert(secondGood.interval === 6 && secondGood.repetitions === 2, "second good uses the 6 day step");
+
+const easy = model.gradeRecord(null, "easy", today);
+assert(easy.due === "2026-12-03" && easy.interval === 3, "first easy is 3 days");
+
+const hardEase = model.gradeRecord({ ease: 1.3, interval: 4, repetitions: 3, lapses: 0, due: today }, "again", today);
+assert(hardEase.ease === 1.3, "ease does not drop below 1.3");
+
+const sampleCards = cards.slice(0, 12).map((card) => ({ id: card.id, category: card.category }));
+const first = model.buildQueue({
+  cards: sampleCards,
+  records: {},
+  category: "all",
+  today,
+  sessionSize: model.SESSION_SIZE
+});
+assert(first.queue.length === model.SESSION_SIZE && first.newCount === model.SESSION_SIZE, "a new day is a short set of new cards");
+assert(first.queue[0] === cards[0].id, "new cards follow deck order");
+
+const records = {};
+sampleCards.slice(0, 3).forEach((card, index) => {
+  records[card.id] = { ease: 2.5, interval: 1, repetitions: 1, lapses: 0, due: index === 0 ? "2026-11-28" : "2026-11-30" };
+});
+const mixed = model.buildQueue({
+  cards: sampleCards,
+  records,
+  category: "all",
+  today,
+  sessionSize: 4
+});
+assert(mixed.queue[0] === sampleCards[0].id, "oldest due card comes first");
+assert(mixed.dueCount === 3 && mixed.newCount === 1, "due cards fill before new cards");
+assert(mixed.queue.length === 4, "session stays capped");
+
+const skipped = model.buildQueue({
+  cards: sampleCards,
+  records: {},
+  category: "all",
+  today,
+  sessionSize: 3,
+  excludeIds: new Set([sampleCards[0].id])
+});
+assert(skipped.queue[0] === sampleCards[1].id, "excludeIds skips cards already in the set");
+
+const session = { date: today, queue: ["a", "b", "c"], index: 0, requeues: {} };
+const requeued = model.advanceSession(session, "a", "again");
+assert(requeued.queue.join(",") === "a,b,c,a" && requeued.index === 1, "again returns later in the set");
+const done = model.advanceSession({ ...session, queue: ["a"], index: 0, requeues: { a: model.REQUEUE_LIMIT } }, "a", "again");
+assert(done.queue.length === 1 && done.index === 1, "again stops requeueing after the limit");
+
+const streak = model.nextStreak(4, "2026-11-29", today);
+assert(streak.streak === 5 && streak.lastStudyDate === today, "streak grows from yesterday");
+assert(model.nextStreak(5, today, today).streak === 5, "same-day review keeps the streak");
+assert(model.nextStreak(9, "2026-11-20", today).streak === 1, "a gap starts a fresh streak without extra fields");
+
+const saved = model.normalizeState(JSON.parse(JSON.stringify({
+  version: 1,
+  records: { "key-a0": good },
+  streak: 2,
+  lastStudyDate: today,
+  category: "Intervals",
+  sessions: {
+    Intervals: { date: today, queue: ["int-perfect-unison"], index: 1, requeues: { "int-perfect-unison": 1 } }
+  }
+})));
+assert(saved.records["key-a0"].due === good.due, "records survive a storage round trip");
+assert(saved.sessions.Intervals.index === 1, "session index survives a reload");
+assert(saved.category === "Intervals", "category filter survives a reload");
+assert(model.normalizeState("{").records, "bad storage falls back");
+assert(Object.keys(model.normalizeState(null).records).length === 0, "empty storage is empty");
+
+const month = model.addDays("2026-11-30", 1);
+assert(month === "2026-12-01", "due dates cross month boundaries");
+
+console.log(`theory cards ok: ${audioCards} audio, ${textCards} text, session ${model.SESSION_SIZE}`);

@@ -12,7 +12,7 @@
     rel="stylesheet" />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=20260212b" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=20260212b" />
-  <link rel="stylesheet" href="./styles.css?v=20260721teacherreset" />
+  <link rel="stylesheet" href="./styles.css?v=20261130cards" />
 </head>
 
 <body>
@@ -72,7 +72,7 @@
       </div>
     </div>
 
-    <section class="keyboard-dock" data-mode="compose practice create coach theory">
+    <section class="keyboard-dock" data-mode="compose practice create coach theory cards">
       <div id="keyboard" class="keyboard" aria-label="visual piano keyboard"></div>
       <p id="audioStatus" class="audio-status" aria-live="polite"></p>
     </section>
@@ -331,6 +331,7 @@
             <button class="mode-pill" data-mode-target="create" role="tab" aria-selected="false">Create</button>
             <button class="mode-pill" data-mode-target="coach" role="tab" aria-selected="false">Coach</button>
             <button class="mode-pill" data-mode-target="theory" role="tab" aria-selected="false">Theory</button>
+            <button class="mode-pill" data-mode-target="cards" role="tab" aria-selected="false">Cards</button>
             <button class="mode-pill" data-mode-target="scanner" role="tab" aria-selected="false">Scanner</button>
           </div>
           <section id="bodyBeatPanel" class="body-beat-panel" data-body-beat-state="disconnected"
@@ -562,6 +563,7 @@
     </aside>
 
     <section class="panel-grid">
+      <article class="panel wide theory-cards-panel is-hidden" id="theoryCardsPanel" data-mode="cards" aria-label="Theory Cards"></article>
       <article class="panel" data-mode="practice">
         <h2>Arpeggios + Fingering</h2>
         <div class="form-grid">
@@ -1023,12 +1025,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="./supabase.js?v=20260522a"></script>
   <script src="./theory.js?v=20260721teacherreset"></script>
+  <script src="./theory-cards-model.js?v=20261130cards"></script>
   <script src="./data/practice-paths.js?v=20260511a"></script>
   <script src="./data/repertoire.seed.js?v=20260214a"></script>
   <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@rnbo/js@1.4.2/dist/rnbo.webaudio.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vexflow@5.0.0/build/cjs/vexflow.js"></script>
-  <script src="./app.js?v=20260721teacherreset"></script>
+  <script src="./app.js?v=20261130cards"></script>
+  <script src="./theory-cards.js?v=20261130cards"></script>
 </body>
 
 </html>
