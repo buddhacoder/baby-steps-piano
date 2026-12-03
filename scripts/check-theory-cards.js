@@ -350,7 +350,7 @@ const majorNotes = majorDiagram.changes[0].notes;
 assert(majorNotes.some((note) => note.midi === 60 && note.role === "root" && note.label === "R"), "triad root is blue-coded R");
 assert(majorNotes.some((note) => note.midi === 64 && note.role === "third"), "triad 3rd is marked");
 assert(majorNotes.some((note) => note.midi === 67 && note.role === "fifth"), "triad 5th is marked");
-assert(majorDiagram.legend.map((item) => item.label).join("|") === "Root|3rd|5th|Other tones labeled|Ring = shared", "the legend stays the same on every card");
+assert(majorDiagram.legend.map((item) => item.label).join("|") === "Root|3rd|5th|Other tones labeled|Ring = shared with the previous chord", "the legend stays the same on every card");
 
 const third = model.keyboardDiagram(byId["int-major-3rd"].audio);
 assert(third && third.changes[0].notes.length === 2, "an interval marks two notes");
@@ -364,8 +364,13 @@ const progression = model.keyboardDiagram(byId["prog-i-iv-v"].audio, byId["prog-
 assert(progression && progression.changes.length === 4, "I–IV–V draws four chords, including the return home");
 assert(progression.changes.map((change) => change.numeral).join(" ") === "I IV V I", "numerals stay on their own from the chord names");
 assert(progression.changes[1].name === "F" && progression.changes[1].numeral === "IV", "the IV chord is named separately");
-assert(progression.shared.indexOf(0) !== -1 && progression.shared.indexOf(7) !== -1, "notes shared by the chords are marked");
-assert(progression.low === 60 && progression.high === 72 && progression.low % 12 === 0, "a progression uses a short C-to-C keyboard");
+assert(progression.changes[1].notes.some((note) => note.role === "root" && note.midi % 12 === 5), "F's root is F");
+assert(progression.changes[2].notes.some((note) => note.role === "root" && note.midi % 12 === 7), "G's root is G");
+assert(progression.changes[0].notes.some((note) => note.midi === 60) && progression.changes[1].notes.some((note) => note.midi === 60), "the common tone stays put");
+assert(progression.changes[1].shared.indexOf(0) !== -1, "the note shared with the previous chord is marked");
+assert(progression.changes[2].notes.map((note) => note.midi).join(",") !== progression.changes[0].notes.map((note) => note.midi).join(","), "V is not another copy of I");
+assert(progression.changes[3].shared.indexOf(7) !== -1, "the return home rings the tone it keeps");
+assert(progression.changes.every((change) => change.low === 60 && change.high === 72 && change.notes.every((note) => note.midi >= 60 && note.midi <= 72)), "each chord sits on the middle-C octave");
 
 const turned = model.keyboardDiagram(byId["prog-ii-v-i"].audio, byId["prog-ii-v-i"].front);
 assert(turned && turned.changes[0].numeral === "ii" && turned.changes[0].name.indexOf("D") === 0, "ii–V–I does not call the first chord I");
@@ -376,6 +381,14 @@ assert(foundKey && foundKey.changes[0].notes[0].midi === 21 && foundKey.low <= 2
 const heardLoop = model.keyboardDiagram(model.WELCOME_AUDIO, "Heard in: I–V–vi–IV pop loop");
 assert(heardLoop && heardLoop.changes.map((change) => change.numeral).join(" ") === "I V vi IV", "a heard-in loop keeps its numerals");
 assert(heardLoop.changes[2].name.indexOf("A") === 0, "vi in that loop is an A minor chord");
+assert(heardLoop.changes[2].notes.some((note) => note.role === "third" && note.midi % 12 === 0), "Am's 3rd is C");
+assert(new Set(heardLoop.changes.map((change) => change.notes.map((note) => note.midi).join(","))).size === 4, "each chord of the loop has its own voicing");
+assert(heardLoop.changes[1].shared.length > 0 && heardLoop.changes[3].notes.some((note) => note.role === "root" && note.midi % 12 === 5), "the loop voice-leads and F's root is F");
+const majorColor = model.heardExample(byId["int-major-3rd"]);
+const majorColorDiagram = model.keyboardDiagram(majorColor.audio, majorColor.line);
+assert(majorColor && majorColor.line.indexOf("triad") !== -1 && majorColorDiagram.changes.length === 1, "a major 3rd points at one triad, not the pop loop");
+const minorColor = model.heardExample(byId["int-minor-3rd"]);
+assert(model.keyboardDiagram(minorColor.audio).changes.length === 1 && minorColor.audio.midi.indexOf(63) !== -1, "a minor 3rd points at a minor triad");
 
 assert(byId["int-octave"].front === "How big is an octave?", "octave question uses an");
 assert(byId["chord-aug"].front === "What notes make an augmented triad?", "augmented triad question uses an");

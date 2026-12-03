@@ -8060,6 +8060,27 @@ body.feel-state-complete .today-practice-card {
   color: #1d3459;
 }
 
+.theory-kb-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr));
+  gap: 0.45rem 0.55rem;
+  align-items: start;
+}
+
+.theory-kb-cell .theory-kb-keys {
+  height: 5.5rem;
+}
+
+.theory-kb-cell .theory-kb-mark {
+  font-size: 0.68rem;
+}
+
+.theory-kb-cell.is-current {
+  background: #e7f0ff;
+  border-radius: 10px;
+  padding: 0.15rem 0.2rem 0.25rem;
+}
+
 .theory-kb-changes {
   display: flex;
   flex-wrap: wrap;
@@ -8134,6 +8155,7 @@ body.feel-state-complete .today-practice-card {
   left: 0;
   right: 0;
   bottom: 0.28rem;
+  z-index: 4;
   text-align: center;
   font-size: 0.82rem;
   font-weight: 800;
@@ -8163,8 +8185,26 @@ body.feel-state-complete .today-practice-card {
   font-size: 0.68rem;
 }
 
-.theory-kb-key.is-shared {
-  box-shadow: inset 0 0 0 3px #111;
+.theory-kb-key.is-shared::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0.18rem;
+  height: 42%;
+  border: 2px solid #111;
+  border-radius: 999px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.theory-kb-black.is-shared::after {
+  left: 6%;
+  right: 6%;
+  bottom: 0.08rem;
+  height: 46%;
+  border-color: #fff;
+  box-shadow: 0 0 0 1px #111;
 }
 
 .theory-kb-key.is-sounding {
@@ -8239,10 +8279,28 @@ body[data-active-mode="cards"] .theory-cards-layout {
   width: min(44rem, 100%);
 }
 
+button.theory-card-play {
+  background: #0b3f9e;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  font-weight: 800;
+  font-size: 1.08rem;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+}
+
+button.theory-card-play:hover,
+button.theory-card-play[aria-pressed="true"] {
+  background: #08327c;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+
 body[data-active-mode="cards"] .theory-card-play,
 body[data-active-mode="cards"] .theory-card-grade {
   min-height: 52px;
-  font-size: 1.05rem;
+  font-size: 1.08rem;
 }
 
 body[data-active-mode="cards"] .theory-cards-filter select {

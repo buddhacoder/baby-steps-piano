@@ -414,7 +414,15 @@
       return { line: "Heard in: I–V–vi–IV pop loop", audio: WELCOME_AUDIO };
     }
     if (id === "int-major-3rd" || id === "int-minor-3rd") {
-      return { line: "Heard in: the color of a triad", audio: id === "int-minor-3rd" ? VI_AUDIO : WELCOME_AUDIO };
+      return {
+        line: "Heard in: the color of a triad",
+        audio: {
+          type: "chord",
+          play: "block",
+          midi: id === "int-minor-3rd" ? [60, 63, 67] : [60, 64, 67],
+          description: id === "int-minor-3rd" ? "C minor triad" : "C major triad"
+        }
+      };
     }
     return null;
   }
@@ -585,7 +593,7 @@
     { role: "third", label: "3rd" },
     { role: "fifth", label: "5th" },
     { role: "other", label: "Other tones labeled" },
-    { role: "shared", label: "Ring = shared" }
+    { role: "shared", label: "Ring = shared with the previous chord" }
   ];
 
   function pitchClass(midi) {
@@ -745,6 +753,83 @@
     return { low, high };
   }
 
+  /* Keep a common tone where it is. Move the other voices to the nearest
+     chord tone inside C4–C5, so the next chord does not snap back to root
+     position in a new octave. */
+  function notesInWindow(pc) {
+    const found = [];
+    for (let note = 60; note <= 72; note += 1) {
+      if (pitchClass(note) === pc) found.push(note);
+    }
+    return found;
+  }
+
+  function rootPosition(root, pcs) {
+    const rootMidi = 60 + pitchClass(root);
+    return pcs.map((pc) => {
+      let note = rootMidi + ((pc - root + 12) % 12);
+      if (note > 72) note -= 12;
+      return note;
+    }).filter((note, index, list) => list.indexOf(note) === index).sort((a, b) => a - b);
+  }
+
+  function assignCost(from, to) {
+    const voices = from.slice().sort((a, b) => a - b);
+    const targets = to.slice();
+    let best = Infinity;
+    const used = [];
+    function walk(index, cost) {
+      if (cost >= best) return;
+      if (index === voices.length) {
+        let extra = cost;
+        targets.forEach((note, target) => {
+          if (used.indexOf(target) !== -1) return;
+          let near = Infinity;
+          voices.forEach((voice) => { near = Math.min(near, Math.abs(voice - note)); });
+          extra += near;
+        });
+        if (extra < best) best = extra;
+        return;
+      }
+      let matched = false;
+      targets.forEach((note, target) => {
+        if (used.indexOf(target) !== -1) return;
+        matched = true;
+        used.push(target);
+        walk(index + 1, cost + Math.abs(voices[index] - note));
+        used.pop();
+      });
+      if (!matched) walk(voices.length, cost);
+    }
+    walk(0, 0);
+    return best;
+  }
+
+  function voiceLead(previous, pcs) {
+    const choices = pcs.map((pc) => notesInWindow(pc));
+    let best = null;
+    let bestCost = Infinity;
+    const chosen = [];
+    function walk(index) {
+      if (index === choices.length) {
+        const cost = assignCost(previous, chosen);
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = chosen.slice();
+        }
+        return;
+      }
+      choices[index].forEach((note) => {
+        if (chosen.indexOf(note) !== -1) return;
+        chosen.push(note);
+        walk(index + 1);
+        chosen.pop();
+      });
+    }
+    walk(0);
+    return (best || []).slice().sort((a, b) => a - b);
+  }
+
   function placeNote(midi, low, high) {
     if (midi >= low && midi <= high) return midi;
     let best = null;
@@ -766,21 +851,40 @@
       midi: exact ? event.midi.slice() : fitMidiRange(event.midi)
     }));
     const picture = harmonicSteps(events);
-    const sounding = [];
-    picture.steps.forEach((step) => {
-      step.midi.forEach((note) => sounding.push(note));
+    const analyzed = picture.steps.map((step) => {
+      const chord = analyzeChord(step.midi);
+      return { pcs: uniquePcs(step.midi), root: chord.root, suffix: chord.suffix, source: step.midi.slice() };
     });
-    const keys = chooseWindow(sounding, exact, picture.kind);
-    const chords = picture.steps.map((step) => {
-      const placed = [];
-      step.midi.forEach((note) => {
-        const midi = placeNote(note, keys.low, keys.high);
-        if (placed.indexOf(midi) === -1) placed.push(midi);
+    let keys;
+    let chords;
+    if (picture.kind === "progression") {
+      keys = { low: 60, high: 72 };
+      let previous = null;
+      chords = analyzed.map((chord) => {
+        const midi = previous ? voiceLead(previous, chord.pcs) : rootPosition(chord.root, chord.pcs);
+        const shared = previous
+          ? chord.pcs.filter((pc) => previous.some((note) => pitchClass(note) === pc)).sort((a, b) => a - b)
+          : [];
+        previous = midi;
+        return { midi, pcs: chord.pcs, root: chord.root, suffix: chord.suffix, shared, low: 60, high: 72 };
       });
-      placed.sort((a, b) => a - b);
-      const analyzed = analyzeChord(placed);
-      return { midi: placed, pcs: uniquePcs(placed), root: analyzed.root, suffix: analyzed.suffix };
-    });
+    } else {
+      const sounding = [];
+      picture.steps.forEach((step) => {
+        step.midi.forEach((note) => sounding.push(note));
+      });
+      keys = chooseWindow(sounding, exact, picture.kind);
+      chords = analyzed.map((chord) => {
+        const placed = [];
+        chord.source.forEach((note) => {
+          const midi = placeNote(note, keys.low, keys.high);
+          if (placed.indexOf(midi) === -1) placed.push(midi);
+        });
+        placed.sort((a, b) => a - b);
+        const named = analyzeChord(placed);
+        return { midi: placed, pcs: uniquePcs(placed), root: named.root, suffix: named.suffix, shared: [], low: keys.low, high: keys.high };
+      });
+    }
     const keyPc = picture.kind === "progression" ? detectKey(chords) : chords[0].root;
     const written = picture.kind === "progression" ? numeralsFromText(hintText || (audio && audio.description) || "") : null;
     let numerals = written ? written.slice() : null;
@@ -816,27 +920,13 @@
         }
       } else name = chordSymbol(chord.root, chord.suffix, keyPc);
       const numeral = numerals ? numerals[index] : (picture.kind === "progression" ? numeralFor(chord.root, chord.suffix, keyPc) : "");
-      return { numeral, name, notes };
+      return { numeral, name, notes, shared: chord.shared, low: chord.low, high: chord.high };
     });
-    const counts = {};
-    const seenSets = {};
-    chords.forEach((chord) => {
-      const setKey = chord.pcs.slice().sort((a, b) => a - b).join(",");
-      if (seenSets[setKey]) return;
-      seenSets[setKey] = true;
-      chord.pcs.forEach((pc) => {
-        counts[pc] = (counts[pc] || 0) + 1;
-      });
-    });
-    const shared = Object.keys(seenSets).length > 1
-      ? Object.keys(counts).map(Number).filter((pc) => counts[pc] > 1).sort((a, b) => a - b)
-      : [];
     return {
       low: keys.low,
       high: keys.high,
       kind: picture.kind,
       legend: KEYBOARD_LEGEND,
-      shared,
       changes
     };
   }

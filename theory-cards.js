@@ -232,47 +232,58 @@
     return [0, 2, 4, 5, 7, 9, 11].indexOf(((midi % 12) + 12) % 12) !== -1;
   }
 
+  function buildKeys(low, high, notes, shared) {
+    const whites = [];
+    for (let midi = low; midi <= high; midi += 1) {
+      if (isWhiteKey(midi)) whites.push(midi);
+    }
+    const keys = element("div", "theory-kb-keys");
+    keys.style.setProperty("--whites", String(whites.length));
+    const paint = (midi, className) => {
+      const key = element("div", `theory-kb-key ${className}`);
+      key.dataset.midi = String(midi);
+      const note = notes.find((item) => item.midi === midi);
+      const mark = element("span", "theory-kb-mark", note ? note.label : "");
+      if (note) {
+        key.classList.add(`is-${note.role}`);
+        if (shared && shared.indexOf(((midi % 12) + 12) % 12) !== -1) key.classList.add("is-shared");
+      }
+      key.appendChild(mark);
+      return key;
+    };
+    whites.forEach((midi) => keys.appendChild(paint(midi, "theory-kb-white")));
+    for (let midi = low; midi <= high; midi += 1) {
+      if (isWhiteKey(midi)) continue;
+      const key = paint(midi, "theory-kb-black");
+      const before = whites.filter((white) => white < midi).length;
+      key.style.left = `calc((${before} - 0.34) * 100% / ${whites.length})`;
+      keys.appendChild(key);
+    }
+    return keys;
+  }
+
   function renderKeyboard(diagram, which) {
     const root = element("div", which === "heard" ? "theory-kb is-example" : "theory-kb");
     root.dataset.kb = which;
     cardDiagrams.set(root, diagram);
     const names = diagram.changes.map((change) => (change.numeral ? `${change.numeral} ${change.name}` : change.name));
     root.setAttribute("aria-label", `Keyboard. ${names.join(", ")}. Blue root, orange 3rd, green 5th.`);
-    if (diagram.changes.length > 1 || diagram.changes[0].numeral) {
-      const list = element("div", "theory-kb-changes");
+    if (diagram.changes.length > 1) {
+      const row = element("div", "theory-kb-row");
       diagram.changes.forEach((change, index) => {
-        const item = element("div", "theory-kb-change");
-        item.dataset.change = String(index);
-        if (change.numeral) item.appendChild(element("span", "theory-kb-numeral", change.numeral));
-        item.appendChild(element("span", change.numeral ? "theory-kb-name" : "theory-kb-name is-solo", change.name));
-        list.appendChild(item);
+        const cell = element("div", "theory-kb-cell");
+        cell.dataset.change = String(index);
+        if (change.numeral) cell.appendChild(element("span", "theory-kb-numeral", change.numeral));
+        cell.appendChild(element("span", change.numeral ? "theory-kb-name" : "theory-kb-name is-solo", change.name));
+        cell.appendChild(buildKeys(change.low, change.high, change.notes, change.shared));
+        row.appendChild(cell);
       });
-      root.appendChild(list);
-    } else if (diagram.changes[0] && diagram.changes[0].name) {
-      root.appendChild(element("p", "theory-kb-title", diagram.changes[0].name));
+      root.appendChild(row);
+    } else {
+      const change = diagram.changes[0];
+      if (change && change.name) root.appendChild(element("p", "theory-kb-title", change.name));
+      if (change) root.appendChild(buildKeys(change.low || diagram.low, change.high || diagram.high, change.notes, change.shared));
     }
-    const whites = [];
-    for (let midi = diagram.low; midi <= diagram.high; midi += 1) {
-      if (isWhiteKey(midi)) whites.push(midi);
-    }
-    const keys = element("div", "theory-kb-keys");
-    keys.style.setProperty("--whites", String(whites.length));
-    whites.forEach((midi) => {
-      const key = element("div", "theory-kb-key theory-kb-white");
-      key.dataset.midi = String(midi);
-      key.appendChild(element("span", "theory-kb-mark", ""));
-      keys.appendChild(key);
-    });
-    for (let midi = diagram.low; midi <= diagram.high; midi += 1) {
-      if (isWhiteKey(midi)) continue;
-      const key = element("div", "theory-kb-key theory-kb-black");
-      key.dataset.midi = String(midi);
-      key.appendChild(element("span", "theory-kb-mark", ""));
-      const before = whites.filter((white) => white < midi).length;
-      key.style.left = `calc((${before} - 0.34) * 100% / ${whites.length})`;
-      keys.appendChild(key);
-    }
-    root.appendChild(keys);
     const legend = element("p", "theory-kb-legend");
     diagram.legend.forEach((item) => {
       const chip = element("span", "theory-kb-legend-item");
@@ -281,7 +292,6 @@
       legend.appendChild(chip);
     });
     root.appendChild(legend);
-    applyDiagram(root, diagram, 0, []);
     return root;
   }
 
@@ -296,27 +306,13 @@
     return index;
   }
 
-  function applyDiagram(root, diagram, index, sounding) {
-    const change = diagram.changes[index] || diagram.changes[0];
-    const soundingPcs = new Set((sounding || []).map((note) => ((note % 12) + 12) % 12));
-    root.querySelectorAll(".theory-kb-key").forEach((key) => {
-      const midi = Number(key.dataset.midi);
-      const note = change.notes.find((item) => item.midi === midi);
-      key.classList.remove("is-root", "is-third", "is-fifth", "is-other", "is-shared", "is-sounding");
-      const mark = key.querySelector(".theory-kb-mark");
-      if (!note) {
-        if (mark) mark.textContent = "";
-        return;
-      }
-      key.classList.add(`is-${note.role}`);
-      if (diagram.shared.indexOf(((midi % 12) + 12) % 12) !== -1) key.classList.add("is-shared");
-      if (soundingPcs.has(((midi % 12) + 12) % 12)) key.classList.add("is-sounding");
-      if (mark) mark.textContent = note.label;
+  function markSounding(scope, sounding) {
+    const pcs = new Set((sounding || []).map((note) => ((note % 12) + 12) % 12));
+    scope.querySelectorAll(".theory-kb-key").forEach((key) => {
+      const colored = key.classList.contains("is-root") || key.classList.contains("is-third") || key.classList.contains("is-fifth") || key.classList.contains("is-other");
+      const pc = ((Number(key.dataset.midi) % 12) + 12) % 12;
+      key.classList.toggle("is-sounding", colored && pcs.has(pc));
     });
-    root.querySelectorAll(".theory-kb-change").forEach((item) => {
-      item.classList.toggle("is-current", sounding.length > 0 && Number(item.dataset.change) === index);
-    });
-    root.dataset.step = String(index);
   }
 
   function paintCardDiagrams(midi) {
@@ -326,8 +322,19 @@
       const diagram = cardDiagrams.get(el);
       if (!diagram) return;
       if (notes.length && el.dataset.kb !== state.kbTarget) return;
+      const cells = el.querySelectorAll(".theory-kb-cell");
+      if (!cells.length) {
+        markSounding(el, notes);
+        return;
+      }
       const previous = notes.length ? Number(el.dataset.step || 0) : 0;
-      applyDiagram(el, diagram, diagramStep(diagram, notes, previous), notes);
+      const index = notes.length ? diagramStep(diagram, notes, previous) : -1;
+      if (notes.length) el.dataset.step = String(index);
+      else el.dataset.step = "0";
+      cells.forEach((cell, cellIndex) => {
+        cell.classList.toggle("is-current", cellIndex === index);
+        markSounding(cell, cellIndex === index ? notes : []);
+      });
     });
   }
 
@@ -522,7 +529,7 @@
     const diagram = card && card.audio ? model.keyboardDiagram(card.audio, `${card.front || ""} ${card.back || ""}`) : null;
     if (diagram) parent.appendChild(renderKeyboard(diagram, "card"));
     if (spec) {
-      const play = element("button", "btn-primary theory-card-play");
+      const play = element("button", "btn-primary theory-card-play", "Play");
       play.type = "button";
       play.dataset.action = "play";
       play.setAttribute("aria-label", "Play this example");
