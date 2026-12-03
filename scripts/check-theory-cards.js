@@ -343,4 +343,41 @@ model.WELCOME_AUDIO.events.forEach((event) => {
 const roundTrip = product.normalizeProduct(JSON.parse(JSON.stringify(claimed)));
 assert(roundTrip.usage.sessionCategory === "all", "product usage survives a reload");
 
+const majorDiagram = model.keyboardDiagram(byId["chord-major"].audio, byId["chord-major"].front);
+assert(majorDiagram && majorDiagram.low === 60 && majorDiagram.high === 72, "a triad sits on one octave around middle C");
+assert(majorDiagram.changes.length === 1, "a triad is one chord");
+const majorNotes = majorDiagram.changes[0].notes;
+assert(majorNotes.some((note) => note.midi === 60 && note.role === "root" && note.label === "R"), "triad root is blue-coded R");
+assert(majorNotes.some((note) => note.midi === 64 && note.role === "third"), "triad 3rd is marked");
+assert(majorNotes.some((note) => note.midi === 67 && note.role === "fifth"), "triad 5th is marked");
+assert(majorDiagram.legend.map((item) => item.label).join("|") === "Root|3rd|5th|Other tones labeled|Ring = shared", "the legend stays the same on every card");
+
+const third = model.keyboardDiagram(byId["int-major-3rd"].audio);
+assert(third && third.changes[0].notes.length === 2, "an interval marks two notes");
+assert(third.changes[0].notes[0].role === "root" && third.changes[0].notes[1].role === "third", "a major 3rd is root and 3rd");
+
+const scale = model.keyboardDiagram(byId["scale-major"].audio);
+assert(scale && scale.changes.length === 1 && scale.changes[0].notes.length === 8, "a major scale shows eight steps");
+assert(scale.changes[0].notes[0].label === "1" && scale.changes[0].notes[2].label === "3" && scale.changes[0].notes[4].label === "5", "scale degrees 1, 3 and 5 are labeled");
+
+const progression = model.keyboardDiagram(byId["prog-i-iv-v"].audio, byId["prog-i-iv-v"].front);
+assert(progression && progression.changes.length === 4, "I–IV–V draws four chords, including the return home");
+assert(progression.changes.map((change) => change.numeral).join(" ") === "I IV V I", "numerals stay on their own from the chord names");
+assert(progression.changes[1].name === "F" && progression.changes[1].numeral === "IV", "the IV chord is named separately");
+assert(progression.shared.indexOf(0) !== -1 && progression.shared.indexOf(7) !== -1, "notes shared by the chords are marked");
+assert(progression.low === 60 && progression.high === 72 && progression.low % 12 === 0, "a progression uses a short C-to-C keyboard");
+
+const turned = model.keyboardDiagram(byId["prog-ii-v-i"].audio, byId["prog-ii-v-i"].front);
+assert(turned && turned.changes[0].numeral === "ii" && turned.changes[0].name.indexOf("D") === 0, "ii–V–I does not call the first chord I");
+
+const foundKey = model.keyboardDiagram(byId["key-a0"].audio);
+assert(foundKey && foundKey.changes[0].notes[0].midi === 21 && foundKey.low <= 21 && foundKey.low % 12 === 0, "finding A0 keeps the real key");
+
+const heardLoop = model.keyboardDiagram(model.WELCOME_AUDIO, "Heard in: I–V–vi–IV pop loop");
+assert(heardLoop && heardLoop.changes.map((change) => change.numeral).join(" ") === "I V vi IV", "a heard-in loop keeps its numerals");
+assert(heardLoop.changes[2].name.indexOf("A") === 0, "vi in that loop is an A minor chord");
+
+assert(byId["int-octave"].front === "How big is an octave?", "octave question uses an");
+assert(byId["chord-aug"].front === "What notes make an augmented triad?", "augmented triad question uses an");
+
 console.log(`theory cards ok: ${audioCards} audio, ${textCards} text, session ${model.SESSION_SIZE}, songs ${songs.songs.length}`);

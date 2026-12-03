@@ -37,6 +37,7 @@
     explain: "",
     explainSource: "",
     playing: false,
+    kbTarget: "card",
     playToken: 0,
     toneTimers: null,
     wallTimers: [],
@@ -186,6 +187,7 @@
     }, 180);
     if (typeof clearKeyboardHighlights === "function") clearKeyboardHighlights();
     state.playing = false;
+    paintCardDiagrams([]);
     paintPlayButton();
   }
 
@@ -208,7 +210,10 @@
     return played;
   }
 
+  const cardDiagrams = new WeakMap();
+
   function paintFrame(frame) {
+    paintCardDiagrams(frame.midi);
     if (!frame.midi.length) {
       if (typeof clearKeyboardHighlights === "function") clearKeyboardHighlights();
       return;
@@ -216,10 +221,114 @@
     if (typeof highlightKeyboard === "function") {
       highlightKeyboard(frame.midi, frame.durationMs, false);
     }
+    if (document.body.dataset.activeMode === "cards") return;
     const lit = document.querySelector("#keyboard .piano-key.active");
     if (lit && typeof lit.scrollIntoView === "function") {
       lit.scrollIntoView({ block: "nearest", inline: "center" });
     }
+  }
+
+  function isWhiteKey(midi) {
+    return [0, 2, 4, 5, 7, 9, 11].indexOf(((midi % 12) + 12) % 12) !== -1;
+  }
+
+  function renderKeyboard(diagram, which) {
+    const root = element("div", which === "heard" ? "theory-kb is-example" : "theory-kb");
+    root.dataset.kb = which;
+    cardDiagrams.set(root, diagram);
+    const names = diagram.changes.map((change) => (change.numeral ? `${change.numeral} ${change.name}` : change.name));
+    root.setAttribute("aria-label", `Keyboard. ${names.join(", ")}. Blue root, orange 3rd, green 5th.`);
+    if (diagram.changes.length > 1 || diagram.changes[0].numeral) {
+      const list = element("div", "theory-kb-changes");
+      diagram.changes.forEach((change, index) => {
+        const item = element("div", "theory-kb-change");
+        item.dataset.change = String(index);
+        if (change.numeral) item.appendChild(element("span", "theory-kb-numeral", change.numeral));
+        item.appendChild(element("span", change.numeral ? "theory-kb-name" : "theory-kb-name is-solo", change.name));
+        list.appendChild(item);
+      });
+      root.appendChild(list);
+    } else if (diagram.changes[0] && diagram.changes[0].name) {
+      root.appendChild(element("p", "theory-kb-title", diagram.changes[0].name));
+    }
+    const whites = [];
+    for (let midi = diagram.low; midi <= diagram.high; midi += 1) {
+      if (isWhiteKey(midi)) whites.push(midi);
+    }
+    const keys = element("div", "theory-kb-keys");
+    keys.style.setProperty("--whites", String(whites.length));
+    whites.forEach((midi) => {
+      const key = element("div", "theory-kb-key theory-kb-white");
+      key.dataset.midi = String(midi);
+      key.appendChild(element("span", "theory-kb-mark", ""));
+      keys.appendChild(key);
+    });
+    for (let midi = diagram.low; midi <= diagram.high; midi += 1) {
+      if (isWhiteKey(midi)) continue;
+      const key = element("div", "theory-kb-key theory-kb-black");
+      key.dataset.midi = String(midi);
+      key.appendChild(element("span", "theory-kb-mark", ""));
+      const before = whites.filter((white) => white < midi).length;
+      key.style.left = `calc((${before} - 0.34) * 100% / ${whites.length})`;
+      keys.appendChild(key);
+    }
+    root.appendChild(keys);
+    const legend = element("p", "theory-kb-legend");
+    diagram.legend.forEach((item) => {
+      const chip = element("span", "theory-kb-legend-item");
+      chip.appendChild(element("span", `theory-kb-swatch is-${item.role}`));
+      chip.appendChild(document.createTextNode(item.label));
+      legend.appendChild(chip);
+    });
+    root.appendChild(legend);
+    applyDiagram(root, diagram, 0, []);
+    return root;
+  }
+
+  function diagramStep(diagram, midi, previous) {
+    if (!midi.length || diagram.changes.length < 2) return 0;
+    const pcs = new Set(midi.map((note) => ((note % 12) + 12) % 12));
+    const score = (change) => change.notes.reduce((sum, note) => sum + (pcs.has(((note.midi % 12) + 12) % 12) ? 1 : 0), 0);
+    let index = Math.max(0, Math.min(previous, diagram.changes.length - 1));
+    while (index < diagram.changes.length - 1 && score(diagram.changes[index + 1]) > score(diagram.changes[index])) {
+      index += 1;
+    }
+    return index;
+  }
+
+  function applyDiagram(root, diagram, index, sounding) {
+    const change = diagram.changes[index] || diagram.changes[0];
+    const soundingPcs = new Set((sounding || []).map((note) => ((note % 12) + 12) % 12));
+    root.querySelectorAll(".theory-kb-key").forEach((key) => {
+      const midi = Number(key.dataset.midi);
+      const note = change.notes.find((item) => item.midi === midi);
+      key.classList.remove("is-root", "is-third", "is-fifth", "is-other", "is-shared", "is-sounding");
+      const mark = key.querySelector(".theory-kb-mark");
+      if (!note) {
+        if (mark) mark.textContent = "";
+        return;
+      }
+      key.classList.add(`is-${note.role}`);
+      if (diagram.shared.indexOf(((midi % 12) + 12) % 12) !== -1) key.classList.add("is-shared");
+      if (soundingPcs.has(((midi % 12) + 12) % 12)) key.classList.add("is-sounding");
+      if (mark) mark.textContent = note.label;
+    });
+    root.querySelectorAll(".theory-kb-change").forEach((item) => {
+      item.classList.toggle("is-current", sounding.length > 0 && Number(item.dataset.change) === index);
+    });
+    root.dataset.step = String(index);
+  }
+
+  function paintCardDiagrams(midi) {
+    if (!panel) return;
+    const notes = Array.isArray(midi) ? midi : [];
+    panel.querySelectorAll(".theory-kb").forEach((el) => {
+      const diagram = cardDiagrams.get(el);
+      if (!diagram) return;
+      if (notes.length && el.dataset.kb !== state.kbTarget) return;
+      const previous = notes.length ? Number(el.dataset.step || 0) : 0;
+      applyDiagram(el, diagram, diagramStep(diagram, notes, previous), notes);
+    });
   }
 
   function fitSpec(spec) {
@@ -271,8 +380,10 @@
       later(origin + frame.t - now, () => paintFrame(frame));
     });
     later(spec.durationSec + 0.08, () => {
+      if (token !== state.playToken) return;
       state.playing = false;
       if (typeof clearKeyboardHighlights === "function") clearKeyboardHighlights();
+      paintCardDiagrams([]);
       paintPlayButton();
     });
     if (ctx) state.toneTimers = { ctx, ids };
@@ -299,23 +410,14 @@
     scheduleSpec(spec, token);
   }
 
-  function onscreenCoverage(spec) {
-    const notes = new Set();
-    spec.events.forEach((event) => {
-      event.midi.forEach((midi) => notes.add(midi));
-    });
-    let visible = 0;
-    notes.forEach((midi) => {
-      if (document.querySelector(`.piano-key[data-midi="${midi}"]`)) visible += 1;
-    });
-    return { total: notes.size, visible };
-  }
-
   function paintPlayButton() {
-    const button = panel && (panel.querySelector("[data-action='play']") || panel.querySelector("[data-action='play-welcome']"));
-    if (!button) return;
-    button.textContent = state.playing ? "Playing…" : "Play";
-    button.setAttribute("aria-pressed", state.playing ? "true" : "false");
+    if (!panel) return;
+    panel.querySelectorAll("[data-action='play'], [data-action='play-heard']").forEach((button) => {
+      const heard = button.dataset.action === "play-heard";
+      const on = state.playing && heard === (state.kbTarget === "heard");
+      button.textContent = on ? "Playing…" : "Play";
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
   }
 
   function updateHeader(label, index, total) {
@@ -417,6 +519,8 @@
   }
 
   function appendAudioControls(parent, card, spec) {
+    const diagram = card && card.audio ? model.keyboardDiagram(card.audio, `${card.front || ""} ${card.back || ""}`) : null;
+    if (diagram) parent.appendChild(renderKeyboard(diagram, "card"));
     if (spec) {
       const play = element("button", "btn-primary theory-card-play");
       play.type = "button";
@@ -424,31 +528,32 @@
       play.setAttribute("aria-label", "Play this example");
       parent.appendChild(play);
       if (spec.description) parent.appendChild(element("p", "theory-card-caption", spec.description));
-      const coverage = onscreenCoverage(spec);
-      if (coverage.total > 0 && coverage.visible === 0) {
-        parent.appendChild(element(
-          "p",
-          "theory-card-caption",
-          "You'll hear it. This pitch sits outside the on-screen keyboard."
-        ));
-      }
-    } else {
+    } else if (!diagram) {
       parent.appendChild(element("p", "theory-card-caption", "No audio on this card."));
     }
-    const example = model.heardExample(card);
+    paintPlayButton();
+  }
+
+  function appendHeardExample(parent, card) {
+    const example = card && card.id ? model.heardExample(card) : null;
     if (example) {
-      const heard = element("p", "theory-heard");
-      heard.appendChild(document.createTextNode(example.line));
+      const heard = element("div", "theory-heard");
+      const line = element("p", "theory-heard-line");
+      line.appendChild(document.createTextNode(example.line));
       if (example.audio) {
         const sample = element("button", "theory-cards-text-btn", "Play");
         sample.type = "button";
         sample.dataset.action = "play-heard";
         sample.setAttribute("aria-label", example.line);
-        heard.appendChild(sample);
+        line.appendChild(sample);
+      }
+      heard.appendChild(line);
+      if (example.audio) {
+        const heardDiagram = model.keyboardDiagram(example.audio, example.line);
+        if (heardDiagram) heard.appendChild(renderKeyboard(heardDiagram, "heard"));
       }
       parent.appendChild(heard);
     }
-    paintPlayButton();
   }
 
   function renderCard(session, card) {
@@ -507,7 +612,8 @@
       grades.appendChild(button);
     });
     controls.appendChild(grades);
-    stage.appendChild(controls);
+    appendHeardExample(controls, card);
+    stage.insertBefore(controls, flip);
     if (state.focusCard) {
       state.focusCard = false;
       flip.focus();
@@ -1126,6 +1232,11 @@
     panel.replaceChildren();
     const layout = element("div", "theory-cards-layout");
     const head = element("div", "theory-cards-head");
+    const lab = element("button", "theory-cards-lab", "Piano Lab");
+    lab.type = "button";
+    lab.dataset.action = "lab";
+    lab.setAttribute("aria-label", "Back to the piano lab");
+    head.appendChild(lab);
     const titles = element("div", "");
     titles.appendChild(element("p", "eyebrow", "Today"));
     titles.appendChild(element("h2", "", "Theory Cards"));
@@ -1209,8 +1320,10 @@
       if (name === "play-heard") {
         const card = currentCard(ensureSession().session);
         const example = card && model.heardExample(card);
+        state.kbTarget = "heard";
         if (example && example.audio) void playCard({ category: "Song", audio: example.audio });
       } else if (name === "play") {
+        state.kbTarget = "card";
         const song = state.view === "decode" ? currentSong() : null;
         const card = song ? song.cards[state.decodeIndex] : currentCard(ensureSession().session);
         void playCard(card);
@@ -1248,6 +1361,10 @@
         writeStorage();
         state.view = "today";
         render();
+      } else if (name === "lab") {
+        stop();
+        document.title = "Baby Steps Piano Lab";
+        if (typeof setMode === "function") setMode("compose");
       } else if (name === "checkout") void startCheckout(action.dataset.plan);
       else if (name === "dev-pro") {
         state.product = productApi.unlockDev(state.product);
@@ -1337,6 +1454,7 @@
 
   function show() {
     ensureShell();
+    document.title = "Theory Cards";
     render();
   }
 

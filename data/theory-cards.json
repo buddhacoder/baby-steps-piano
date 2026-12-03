@@ -7099,7 +7099,7 @@
    "id": "int-octave",
    "category": "Intervals",
    "subcategory": "Simple intervals",
-   "front": "How big is a octave?",
+   "front": "How big is an octave?",
    "back": "12 half steps, like C4 to C5: the same note name, one 'floor' up.",
    "why": "The upper note vibrates exactly twice as fast, which is why the two blend so well; wider intervals like 9ths and 10ths are called compound intervals.",
    "audio": {
@@ -7227,7 +7227,7 @@
    "id": "chord-aug",
    "category": "Chords",
    "subcategory": "Chord qualities",
-   "front": "What notes make a augmented triad?",
+   "front": "What notes make an augmented triad?",
    "back": "Root + major 3rd + augmented 5th (C–E–G♯). Played one note at a time, it's an arpeggio.",
    "why": "Two stacked major 3rds stretch the 5th, so it sounds suspended and restless.",
    "audio": {

@@ -8001,6 +8001,12 @@ body.feel-state-complete .today-practice-card {
 }
 
 .theory-heard {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.theory-heard-line {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 0.7rem;
@@ -8036,4 +8042,210 @@ body.feel-state-complete .today-practice-card {
   .theory-plan-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.theory-kb {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.theory-kb.is-example .theory-kb-legend {
+  display: none;
+}
+
+.theory-kb-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #1d3459;
+}
+
+.theory-kb-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  margin: 0;
+}
+
+.theory-kb-change {
+  min-width: 2.4rem;
+}
+
+.theory-kb-numeral {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.05;
+  font-weight: 800;
+  color: #1d6dee;
+}
+
+.theory-kb-name {
+  display: block;
+  margin-top: 0.08rem;
+  font-size: 0.92rem;
+  line-height: 1.15;
+  font-weight: 700;
+  color: #1d3459;
+}
+
+.theory-kb-name.is-solo {
+  font-size: 1.15rem;
+}
+
+.theory-kb-change.is-current {
+  background: #e7f0ff;
+  border-radius: 8px;
+  padding: 0.12rem 0.4rem 0.2rem;
+}
+
+.theory-kb-keys {
+  position: relative;
+  display: flex;
+  height: 7.6rem;
+  border: 1px solid #1c2430;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #12151b;
+}
+
+.theory-kb-white {
+  position: relative;
+  flex: 1 1 0;
+  background: linear-gradient(#ffffff, #f2f4f8);
+  border-right: 1px solid #c5ccd6;
+}
+
+.theory-kb-white:last-of-type {
+  border-right: 0;
+}
+
+.theory-kb-black {
+  position: absolute;
+  top: 0;
+  width: calc(100% / var(--whites) * 0.58);
+  height: 58%;
+  background: #1b1f27;
+  border-radius: 0 0 5px 5px;
+  z-index: 1;
+}
+
+.theory-kb-mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.28rem;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: transparent;
+  letter-spacing: -0.02em;
+}
+
+.theory-kb-white.is-root { background: linear-gradient(#ffffff 44%, #1d6dee 44%); }
+.theory-kb-white.is-third { background: linear-gradient(#ffffff 44%, #e07a1f 44%); }
+.theory-kb-white.is-fifth { background: linear-gradient(#ffffff 44%, #1f9d55 44%); }
+.theory-kb-white.is-other { background: linear-gradient(#ffffff 44%, #6d4aa8 44%); }
+.theory-kb-black.is-root { background: #1d6dee; }
+.theory-kb-black.is-third { background: #e07a1f; }
+.theory-kb-black.is-fifth { background: #1f9d55; }
+.theory-kb-black.is-other { background: #6d4aa8; }
+
+.theory-kb-white.is-root .theory-kb-mark,
+.theory-kb-white.is-third .theory-kb-mark,
+.theory-kb-white.is-fifth .theory-kb-mark,
+.theory-kb-white.is-other .theory-kb-mark,
+.theory-kb-black .theory-kb-mark {
+  color: #fff;
+}
+
+.theory-kb-black .theory-kb-mark {
+  bottom: 0.12rem;
+  font-size: 0.68rem;
+}
+
+.theory-kb-key.is-shared {
+  box-shadow: inset 0 0 0 3px #111;
+}
+
+.theory-kb-key.is-sounding {
+  outline: 3px solid #111;
+  outline-offset: -6px;
+  z-index: 2;
+}
+
+.theory-kb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+  margin: 0;
+  color: #24344f;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.theory-kb-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.theory-kb-swatch {
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.theory-kb-swatch.is-root { background: #1d6dee; }
+.theory-kb-swatch.is-third { background: #e07a1f; }
+.theory-kb-swatch.is-fifth { background: #1f9d55; }
+.theory-kb-swatch.is-other { background: #6d4aa8; }
+.theory-kb-swatch.is-shared {
+  background: transparent;
+  border: 2px solid #111;
+  border-radius: 99px;
+}
+
+.theory-cards-lab {
+  width: auto;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(29, 109, 238, 0.35);
+  background: #fff;
+  color: #1d4ea8;
+  font-weight: 700;
+}
+
+body[data-active-mode="cards"] {
+  --coach-dock-space: 0px;
+  --coach-minimized-space: 0px;
+}
+
+body[data-active-mode="cards"] .studio-nav,
+body[data-active-mode="cards"] .keyboard-dock,
+body[data-active-mode="cards"] #keyCenterDrawer,
+body[data-active-mode="cards"] #keyCenterDrawerBackdrop,
+body[data-active-mode="cards"] .console {
+  display: none !important;
+}
+
+body[data-active-mode="cards"] .app-shell {
+  max-width: 860px;
+  padding: 0.75rem 0.85rem 1.5rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout {
+  width: min(44rem, 100%);
+}
+
+body[data-active-mode="cards"] .theory-card-play,
+body[data-active-mode="cards"] .theory-card-grade {
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-filter select {
+  font-size: 16px;
+  min-height: 44px;
 }

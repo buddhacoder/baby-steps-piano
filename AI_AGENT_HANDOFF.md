@@ -238,9 +238,10 @@ Home is today's theory set. Song examples live on a secondary tab, Theory in rea
 
 ### Files
 - `theory-cards.js` — mode UI, onboarding, topic mastery, optional real-music tab, upgrade
-- `theory-cards-model.js` — deck audio expansion, SM-2, topic curriculum, starter queue, MIDI fit
+- `theory-cards-model.js` — deck audio expansion, SM-2, topic curriculum, starter queue, MIDI fit, `keyboardDiagram`
 - `theory-cards-product.js` — free/Pro rules, offline chord charts, email check, Stripe test-key check
-- `data/theory-cards.json` — 350-card deck, unchanged
+- `data/theory-cards.json` — 350-card deck. Two grammar fixes only ("an octave", "an augmented triad"). Do not regenerate it.
+- `manifest.webmanifest` — Add to Home Screen. Opens `index.html?mode=cards`.
 - `data/song-decodes.json` — starter songs (chord patterns and one public-domain hymn, no lyrics)
 - `landing.html`, `landing.css`
 - `LAUNCH_CHECKLIST.md` — what Rey decides before live charges
@@ -258,10 +259,14 @@ Home is today's theory set. Song examples live on a secondary tab, Theory in rea
 - The Pro wall appears when the free daily set is finished. Copy stays soft. Pro is unlimited daily sets. $4.99/month, $39/year, or $59 once (Founding lifetime, first 200, capped in Stripe). No trial.
 - Checkout runs only with `sk_test_` plus price ids. Month and year are Checkout `subscription`. Lifetime is Checkout `payment` and needs `STRIPE_PRICE_LIFETIME`. A live secret is refused. Missing keys show the waitlist.
 - Local testing: `?devPro=1` on localhost, or `THEORY_CARDS_DEV_PRO=1` to show "Unlock Pro on this device". Pro on a browser is not an account.
-- Static hosting with no `/api` still plays cards and decodes pasted chords in the browser. Waitlist and checkout say checkout is opening soon.
+- Static hosting with no `/api` still plays cards, shows the on-card keyboard, and decodes pasted chords in the browser. Waitlist and checkout say checkout is opening soon.
+- `?mode=cards` hides the lab header, the lab keyboard, and the controls drawer. Piano Lab in the card header returns to Explore. The same page is what Safari adds to the iPad home screen.
+
+### On-card keyboard
+Every playable card draws its own keyboard on the back (`keyboardDiagram` in the model, DOM in `theory-cards.js`). No `/api`. Blue is the root, orange the 3rd, green the 5th, and any other tone is labeled (6, 7, 9, and scale degrees). The legend is the same on every card. A progression lists every change with the Roman numeral larger and blue, and the chord name smaller on the next line. Notes that belong to more than one chord get a ring. The drawing is one octave from C to C around middle C, so the keys stay wide; a "find this key" card keeps the real MIDI note instead. Playback still uses `scheduleMidiChordAt`. In cards mode the diagram is what lights, not the lab keyboard.
 
 ### Audio
-Song cards use the same audio spec as the deck and `scheduleMidiChordAt` on the audio clock. Do not schedule song audio with chained `setTimeout`. Chord, progression, welcome, and pasted playback are shifted into MIDI 48–84 so the on-screen keys light. “Find this key” cards stay at the written pitch and are delayed until later sessions.
+Song cards use the same audio spec as the deck and `scheduleMidiChordAt` on the audio clock. Do not schedule song audio with chained `setTimeout`. Chord, progression, welcome, and pasted playback are shifted into MIDI 48–84. “Find this key” cards stay at the written pitch and are delayed until later sessions.
 
 ### Paste chords
 `parseChordChart` accepts a chord chart (`C G Am F`, `Dm7 G7 Cmaj7`, optional `Key of G:`) and builds decode cards in memory. A name with no chord symbols can match `data/song-decodes.json`. Lyrics and the raw paste are not stored.

@@ -563,6 +563,284 @@
     };
   }
 
+  const SHARP_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+  const FLAT_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+  const FLAT_KEYS = { 1: true, 3: true, 5: true, 8: true, 10: true };
+  const DEGREE_NAMES = ["I", "♭II", "II", "♭III", "III", "IV", "♭V", "V", "♭VI", "VI", "♭VII", "VII"];
+  const CHORD_SHAPES = [
+    { suffix: "maj7", intervals: [0, 4, 7, 11] },
+    { suffix: "m7♭5", intervals: [0, 3, 6, 10] },
+    { suffix: "m7", intervals: [0, 3, 7, 10] },
+    { suffix: "7", intervals: [0, 4, 7, 10] },
+    { suffix: "dim7", intervals: [0, 3, 6, 9] },
+    { suffix: "m6", intervals: [0, 3, 7, 9] },
+    { suffix: "6", intervals: [0, 4, 7, 9] },
+    { suffix: "aug", intervals: [0, 4, 8] },
+    { suffix: "dim", intervals: [0, 3, 6] },
+    { suffix: "m", intervals: [0, 3, 7] },
+    { suffix: "", intervals: [0, 4, 7] }
+  ];
+  const KEYBOARD_LEGEND = [
+    { role: "root", label: "Root" },
+    { role: "third", label: "3rd" },
+    { role: "fifth", label: "5th" },
+    { role: "other", label: "Other tones labeled" },
+    { role: "shared", label: "Ring = shared" }
+  ];
+
+  function pitchClass(midi) {
+    return ((midi % 12) + 12) % 12;
+  }
+
+  function uniquePcs(midi) {
+    const pcs = [];
+    midi.forEach((note) => {
+      const pc = pitchClass(note);
+      if (pcs.indexOf(pc) === -1) pcs.push(pc);
+    });
+    return pcs;
+  }
+
+  function toneRole(interval) {
+    if (interval === 0) return { role: "root", label: "R" };
+    if (interval === 3 || interval === 4) return { role: "third", label: "3" };
+    if (interval === 6) return { role: "fifth", label: "♭5" };
+    if (interval === 7) return { role: "fifth", label: "5" };
+    if (interval === 8) return { role: "fifth", label: "♯5" };
+    if (interval === 1 || interval === 2) return { role: "other", label: "2" };
+    if (interval === 5) return { role: "other", label: "4" };
+    if (interval === 9) return { role: "other", label: "6" };
+    if (interval === 10) return { role: "other", label: "♭7" };
+    if (interval === 11) return { role: "other", label: "7" };
+    return { role: "other", label: String(interval) };
+  }
+
+  function analyzeChord(midi) {
+    const pcs = uniquePcs(midi);
+    const bass = pitchClass(Math.min.apply(null, midi));
+    let best = null;
+    pcs.forEach((root) => {
+      const intervals = pcs.map((pc) => (pc - root + 12) % 12).sort((a, b) => a - b);
+      CHORD_SHAPES.forEach((shape) => {
+        const extra = intervals.filter((interval) => shape.intervals.indexOf(interval) === -1);
+        const missing = shape.intervals.filter((interval) => intervals.indexOf(interval) === -1);
+        const seventh = shape.intervals.indexOf(10) !== -1 || shape.intervals.indexOf(11) !== -1;
+        if (extra.length) return;
+        if (missing.length && !(seventh && missing.length === 1 && missing[0] === 7)) return;
+        const score = (shape.intervals.length - missing.length) * 10 + (root === bass ? 2 : 0);
+        if (!best || score > best.score) best = { root, suffix: shape.suffix, score };
+      });
+    });
+    if (!best) best = { root: bass, suffix: "", score: 0 };
+    return best;
+  }
+
+  function spell(pc, keyPc) {
+    const names = FLAT_KEYS[keyPc] ? FLAT_NAMES : SHARP_NAMES;
+    return names[pitchClass(pc)];
+  }
+
+  function chordSymbol(root, suffix, keyPc) {
+    return `${spell(root, keyPc)}${suffix}`;
+  }
+
+  function numeralFor(root, suffix, keyPc) {
+    const degree = DEGREE_NAMES[(root - keyPc + 12) % 12];
+    const minor = suffix.indexOf("m") === 0 || suffix.indexOf("dim") === 0;
+    let numeral = minor ? degree.toLowerCase() : degree;
+    if (suffix.indexOf("dim") === 0) numeral += "°";
+    else if (suffix === "aug") numeral += "+";
+    if (suffix.indexOf("7") !== -1) numeral += "7";
+    return numeral;
+  }
+
+  function numeralsFromText(text) {
+    const token = "[b♭#♯]?(?:vii|vi|iv|iii|ii|v|i)";
+    const match = String(text || "").match(new RegExp(`(${token}(?:\\s*[–\\-—]\\s*${token})+)`, "i"));
+    if (!match) return null;
+    return match[1].split(/\s*[–\-—]\s*/).map((part) => part.trim().replace(/^b(?=[ivx])/i, "♭").replace(/^#/, "♯"));
+  }
+
+  function detectKey(chords) {
+    let best = 0;
+    let bestScore = -1;
+    for (let key = 0; key < 12; key += 1) {
+      const scale = [0, 2, 4, 5, 7, 9, 11].map((interval) => (interval + key) % 12);
+      let score = 0;
+      chords.forEach((chord, index) => {
+        chord.pcs.forEach((pc) => {
+          if (scale.indexOf(pc) !== -1) score += 1;
+        });
+        if (chord.root === key && (index === 0 || index === chords.length - 1)) score += 3;
+      });
+      if (score > bestScore) {
+        bestScore = score;
+        best = key;
+      }
+    }
+    return best;
+  }
+
+  function isScaleLine(events) {
+    if (events.length < 5 || !events.every((event) => event.midi.length === 1)) return false;
+    let steps = 0;
+    for (let i = 1; i < events.length; i += 1) {
+      const leap = Math.abs(events[i].midi[0] - events[i - 1].midi[0]);
+      if (leap === 1 || leap === 2) steps += 1;
+    }
+    return steps >= events.length - 2;
+  }
+
+  function harmonicSteps(events) {
+    if (isScaleLine(events)) {
+      const midi = [];
+      events.forEach((event) => {
+        if (midi.indexOf(event.midi[0]) === -1) midi.push(event.midi[0]);
+      });
+      return { kind: "scale", steps: [{ midi }] };
+    }
+    const fullest = events.reduce((best, event) => (event.midi.length > best.midi.length ? event : best), events[0]);
+    const oneChord = fullest.midi.length >= 2 && events.every((event) => (
+      event.midi.every((note) => fullest.midi.some((other) => pitchClass(other) === pitchClass(note)))
+    ));
+    if (oneChord) return { kind: fullest.midi.length === 2 ? "interval" : "chord", steps: [{ midi: fullest.midi.slice() }] };
+    if (events.every((event) => event.midi.length === 1)) {
+      const midi = [];
+      events.forEach((event) => {
+        if (midi.indexOf(event.midi[0]) === -1) midi.push(event.midi[0]);
+      });
+      if (midi.length === 1) return { kind: "note", steps: [{ midi }] };
+      if (midi.length === 2) return { kind: "interval", steps: [{ midi }] };
+    }
+    const steps = [];
+    events.forEach((event) => {
+      if (!event.midi.length) return;
+      const key = uniquePcs(event.midi).sort((a, b) => a - b).join(",");
+      if (steps.length && steps[steps.length - 1].key === key) return;
+      if (steps.length && event.midi.length === 1) {
+        const previous = uniquePcs(steps[steps.length - 1].midi);
+        if (event.midi.every((note) => previous.indexOf(pitchClass(note)) !== -1)) return;
+      }
+      steps.push({ key, midi: event.midi.slice() });
+    });
+    return { kind: steps.length > 1 ? "progression" : "chord", steps };
+  }
+
+  function chooseWindow(midis, exact, kind) {
+    if (!midis.length) return { low: 60, high: 72, fold: false };
+    const lowNote = Math.min.apply(null, midis);
+    const highNote = Math.max.apply(null, midis);
+    if (exact) {
+      let low = lowNote - pitchClass(lowNote);
+      let high = low + 12;
+      if (highNote > high) high = highNote + (pitchClass(highNote) === 0 ? 0 : 12 - pitchClass(highNote));
+      if (high <= low) high = low + 12;
+      return { low, high };
+    }
+    let low = lowNote - pitchClass(lowNote);
+    let high = pitchClass(highNote) === 0 ? highNote : highNote + (12 - pitchClass(highNote));
+    if (high - low < 12) high = low + 12;
+    if (kind === "scale" && high - low <= 24) return { low, high };
+    if (high - low > 12) return { low: 60, high: 72 };
+    return { low, high };
+  }
+
+  function placeNote(midi, low, high) {
+    if (midi >= low && midi <= high) return midi;
+    let best = null;
+    for (let note = low; note <= high; note += 1) {
+      if (pitchClass(note) !== pitchClass(midi)) continue;
+      if (best === null || Math.abs(note - midi) < Math.abs(best - midi)) best = note;
+    }
+    return best === null ? midi : best;
+  }
+
+  /* One short keyboard for a card: C to C, centered on middle C when the
+     notes live near it. Chord tones keep their jobs (root, 3rd, 5th, and
+     anything else labeled). A progression lists every change. */
+  function keyboardDiagram(audio, hintText) {
+    const spec = expandCardAudio(audio);
+    if (!spec) return null;
+    const exact = audio.type === "note";
+    const events = spec.events.map((event) => ({
+      midi: exact ? event.midi.slice() : fitMidiRange(event.midi)
+    }));
+    const picture = harmonicSteps(events);
+    const sounding = [];
+    picture.steps.forEach((step) => {
+      step.midi.forEach((note) => sounding.push(note));
+    });
+    const keys = chooseWindow(sounding, exact, picture.kind);
+    const chords = picture.steps.map((step) => {
+      const placed = [];
+      step.midi.forEach((note) => {
+        const midi = placeNote(note, keys.low, keys.high);
+        if (placed.indexOf(midi) === -1) placed.push(midi);
+      });
+      placed.sort((a, b) => a - b);
+      const analyzed = analyzeChord(placed);
+      return { midi: placed, pcs: uniquePcs(placed), root: analyzed.root, suffix: analyzed.suffix };
+    });
+    const keyPc = picture.kind === "progression" ? detectKey(chords) : chords[0].root;
+    const written = picture.kind === "progression" ? numeralsFromText(hintText || (audio && audio.description) || "") : null;
+    let numerals = written ? written.slice() : null;
+    if (numerals && numerals.length + 1 === chords.length && chords[0].root === chords[chords.length - 1].root) {
+      numerals = numerals.concat(numerals[0]);
+    }
+    if (numerals && numerals.length !== chords.length) numerals = null;
+    const changes = chords.map((chord, index) => {
+      let notes;
+      if (picture.kind === "scale") {
+        notes = chord.midi.map((midi, degree) => {
+          const number = degree + 1;
+          if (number === 1 || number === 8) return { midi, role: "root", label: String(number) };
+          if (number === 3) return { midi, role: "third", label: "3" };
+          if (number === 5) return { midi, role: "fifth", label: "5" };
+          return { midi, role: "other", label: String(number) };
+        });
+      } else {
+        notes = chord.midi.map((midi) => {
+          const role = toneRole((pitchClass(midi) - chord.root + 12) % 12);
+          return { midi, role: role.role, label: role.label };
+        });
+      }
+      let name;
+      if (picture.kind === "scale") name = notes.map((note) => spell(note.midi, keyPc)).join(" · ");
+      else if (picture.kind === "note") {
+        const midi = chord.midi[0];
+        name = `${spell(midi, keyPc)}${Math.floor(midi / 12) - 1}`;
+      } else if (picture.kind === "interval") {
+        name = chord.midi.map((midi) => spell(midi, keyPc)).join("–");
+        if (notes.length === 2 && pitchClass(notes[0].midi) === pitchClass(notes[1].midi) && notes[1].midi - notes[0].midi === 12) {
+          notes[1] = { midi: notes[1].midi, role: "root", label: "8" };
+        }
+      } else name = chordSymbol(chord.root, chord.suffix, keyPc);
+      const numeral = numerals ? numerals[index] : (picture.kind === "progression" ? numeralFor(chord.root, chord.suffix, keyPc) : "");
+      return { numeral, name, notes };
+    });
+    const counts = {};
+    const seenSets = {};
+    chords.forEach((chord) => {
+      const setKey = chord.pcs.slice().sort((a, b) => a - b).join(",");
+      if (seenSets[setKey]) return;
+      seenSets[setKey] = true;
+      chord.pcs.forEach((pc) => {
+        counts[pc] = (counts[pc] || 0) + 1;
+      });
+    });
+    const shared = Object.keys(seenSets).length > 1
+      ? Object.keys(counts).map(Number).filter((pc) => counts[pc] > 1).sort((a, b) => a - b)
+      : [];
+    return {
+      low: keys.low,
+      high: keys.high,
+      kind: picture.kind,
+      legend: KEYBOARD_LEGEND,
+      shared,
+      changes
+    };
+  }
+
   return {
     STORAGE_KEY,
     KEYBOARD_LOW,
@@ -585,6 +863,7 @@
     focusTopic,
     topicMastery,
     heardExample,
+    keyboardDiagram,
     starterQueue,
     buildQueue,
     advanceSession,
