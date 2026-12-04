@@ -8267,8 +8267,8 @@ body[data-active-mode="cards"] button.theory-card-play {
   justify-content: center;
   gap: 0.45rem;
   min-width: 0;
-  min-height: 44px;
-  padding: 0.28rem 0.95rem 0.28rem 0.55rem;
+  min-height: 48px;
+  padding: 0.34rem 1.15rem 0.34rem 0.62rem;
   border-radius: 999px;
   border: 1px solid #1c1915;
   background: #1c1915;
@@ -8276,14 +8276,14 @@ body[data-active-mode="cards"] button.theory-card-play {
   -webkit-text-fill-color: #f7f4ef;
   font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
   font-weight: 600;
-  font-size: 0.98rem;
+  font-size: clamp(1.12rem, 2.5vw, 1.28rem);
   letter-spacing: 0.01em;
   box-shadow: none;
 }
 
 body[data-active-mode="cards"] .theory-play-icon {
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 50%;
   background: #f7f4ef;
   display: inline-grid;
@@ -8741,25 +8741,27 @@ body[data-active-mode="cards"] .theory-face-hint {
 }
 
 body[data-active-mode="cards"] .theory-face-topic {
-  top: 1.15rem;
-  left: 4.4rem;
-  right: 4.4rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
+  top: 1.05rem;
+  left: 4.6rem;
+  right: 4.6rem;
+  font-size: 1rem;
+  letter-spacing: 0.03em;
 }
 
 body[data-active-mode="cards"] .theory-face-question {
   font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  font-size: clamp(1.7rem, 4.4vw, 2.35rem);
-  line-height: 1.25;
+  font-size: clamp(2.6rem, 6.5vw, 3.4rem);
+  line-height: 1.18;
   font-weight: 600;
   color: #1c1915;
-  max-width: 14em;
+  max-width: 12em;
+  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 body[data-active-mode="cards"] .theory-face-hint {
-  bottom: 1.15rem;
-  font-size: 0.82rem;
+  bottom: 1.2rem;
+  font-size: clamp(1.08rem, 2.2vw, 1.15rem);
 }
 
 body[data-active-mode="cards"] .theory-face.is-back {
@@ -8777,24 +8779,74 @@ body[data-active-mode="cards"] .theory-face-hit {
   flex-direction: column;
   align-items: center;
   justify-content: safe center;
-  gap: 0.55rem;
+  gap: 0.7rem;
   text-align: center;
 }
 
 body[data-active-mode="cards"] .theory-face .theory-kb {
-  width: min(100%, 22rem);
-  justify-self: center;
+  width: 100%;
+  max-width: 40rem;
+  justify-self: stretch;
+  align-self: stretch;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb > .theory-kb-keys {
+  height: clamp(11rem, 26vh, 17rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-title {
+  font-size: clamp(1.7rem, 3.4vw, 2.15rem);
+  line-height: 1.1;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-mark {
+  font-size: clamp(1.05rem, 2.6vw, 1.45rem);
+  bottom: 0.4rem;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-numeral {
+  font-size: clamp(1.55rem, 3.2vw, 2.05rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-name,
+body[data-active-mode="cards"] .theory-face .theory-kb-name.is-solo {
+  font-size: clamp(1.12rem, 2.4vw, 1.4rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-legend {
+  font-size: clamp(1rem, 2.1vw, 1.15rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-key.is-shared::after {
+  height: 2.2rem;
+  bottom: 0.32rem;
 }
 
 body[data-active-mode="cards"] .theory-face .theory-kb:has(.theory-kb-row) {
-  width: min(100%, 34rem);
+  width: 100%;
+  max-width: 40rem;
 }
 
 body[data-active-mode="cards"] .theory-face .theory-kb-row {
-  grid-template-columns: repeat(2, minmax(0, 12.5rem));
-  justify-content: center;
-  max-width: 26rem;
-  margin-inline: auto;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: stretch;
+  max-width: none;
+  gap: 0.7rem 0.85rem;
+  margin: 0;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-cell {
+  min-width: 0;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-cell .theory-kb-keys {
+  height: clamp(6.6rem, 14vh, 9rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-cell .theory-kb-mark {
+  font-size: clamp(0.95rem, 2.2vw, 1.2rem);
+  bottom: 0.22rem;
 }
 
 body[data-active-mode="cards"] .theory-face .theory-kb-title,
@@ -8812,32 +8864,26 @@ body[data-active-mode="cards"] .theory-face .theory-card-answer,
 body[data-active-mode="cards"] .theory-face .theory-card-why {
   font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   text-align: center;
-  width: min(100%, 36rem);
-  max-width: 36rem;
-  text-wrap: balance;
-  text-wrap: pretty;
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
 }
 
 body[data-active-mode="cards"] .theory-answer-line {
   display: block;
-  text-wrap: balance;
-  text-wrap: pretty;
-}
-
-body[data-active-mode="cards"] br.theory-break-narrow {
-  display: none;
+  white-space: nowrap;
 }
 
 body[data-active-mode="cards"] .theory-face .theory-card-answer {
-  font-size: 1.05rem;
-  line-height: 1.35;
+  font-size: clamp(1.5rem, 3.7vw, 1.9rem);
+  line-height: 1.28;
   font-weight: 600;
 }
 
 body[data-active-mode="cards"] .theory-face .theory-card-why {
   margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.4;
+  font-size: clamp(1.3rem, 2.6vw, 1.4rem);
+  line-height: 1.35;
   color: #5c564c;
   font-weight: 400;
 }
@@ -8854,7 +8900,7 @@ body[data-active-mode="cards"] .theory-face button.theory-cards-text-btn {
   color: #6d675e;
   box-shadow: none;
   font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
-  font-size: 0.84rem;
+  font-size: clamp(1.12rem, 2.3vw, 1.2rem);
   font-weight: 500;
 }
 
@@ -8882,6 +8928,7 @@ body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-easy {
   color: #1c1915;
   box-shadow: none;
   font-weight: 500;
+  font-size: clamp(1.22rem, 2.45vw, 1.32rem);
 }
 
 body[data-active-mode="cards"] .theory-face-brand {
@@ -8922,7 +8969,7 @@ body[data-active-mode="cards"] .theory-mark img {
 
 body[data-active-mode="cards"] .theory-back-topic {
   font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   color: #6e675d;
@@ -8930,10 +8977,6 @@ body[data-active-mode="cards"] .theory-back-topic {
 }
 
 @media (max-width: 720px) {
-  body[data-active-mode="cards"] br.theory-break-narrow {
-    display: unset;
-  }
-
   body[data-active-mode="cards"] button.theory-face.is-front,
   body[data-active-mode="cards"] .theory-face button.theory-card-play,
   body[data-active-mode="cards"] .theory-face button.theory-card-grade,

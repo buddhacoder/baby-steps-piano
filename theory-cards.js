@@ -547,18 +547,10 @@
     return String(text || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
   }
 
-  function linePieces(text) {
-    const commaAt = text.lastIndexOf(", ");
-    if (text.length > 46 && commaAt > 8 && commaAt < text.length - 8) {
-      return { lead: text.slice(0, commaAt + 1), rest: text.slice(commaAt + 2) };
-    }
-    return { lead: text, rest: "" };
-  }
-
-  function splitSentence(sentence) {
+  function colonParts(sentence) {
     const at = sentence.indexOf(": ");
-    if (at === -1) return [linePieces(sentence)];
-    return [linePieces(sentence.slice(0, at + 1)), linePieces(sentence.slice(at + 2))];
+    if (at === -1) return [sentence];
+    return [sentence.slice(0, at + 1), sentence.slice(at + 2)];
   }
 
   function answerLines(text) {
@@ -566,33 +558,114 @@
     if (!parts.length) return [];
     const two = parts.slice(0, 2).join(" ");
     const chosen = parts.length === 1 || two.length <= 120 ? parts.slice(0, 2) : [parts[0]];
-    return chosen.flatMap(splitSentence);
+    return chosen.flatMap(colonParts);
   }
 
   function whyPresentation(text) {
     const parts = cardSentences(text);
     const full = parts.join(" ");
     if (!full) return { lines: [], more: false, full: "" };
-    if (parts.length === 1 && full.length <= 100) return { lines: splitSentence(parts[0]), more: false, full };
+    if (parts.length === 1 && full.length <= 100) return { lines: colonParts(parts[0]), more: false, full };
     return { lines: [], more: true, full };
+  }
+
+  function cutsFor(text, token, keepOnLeft) {
+    const cuts = [];
+    let from = 0;
+    while (from < text.length) {
+      const at = text.indexOf(token, from);
+      if (at === -1) break;
+      const leftEnd = keepOnLeft ? at + token.length : at;
+      const rightStart = keepOnLeft ? at + token.length : at + 1;
+      const left = text.slice(0, leftEnd).trim();
+      const right = text.slice(rightStart).trim();
+      if (left && right && left !== text && right !== text) cuts.push({ left, right });
+      from = at + token.length;
+    }
+    return cuts;
+  }
+
+  function breakToWidth(text, widthOf, maxWidth) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return [];
+    if (widthOf(clean) <= maxWidth) return [clean];
+    const groups = [
+      cutsFor(clean, ": ", true),
+      cutsFor(clean, ", ", true),
+      cutsFor(clean, " (", false),
+      cutsFor(clean, " + ", false)
+    ];
+    for (let g = 0; g < groups.length; g += 1) {
+      const group = groups[g];
+      let chosen = null;
+      for (let i = group.length - 1; i >= 0; i -= 1) {
+        if (widthOf(group[i].left) <= maxWidth) {
+          chosen = group[i];
+          break;
+        }
+      }
+      if (!chosen) continue;
+      return breakToWidth(chosen.left, widthOf, maxWidth).concat(breakToWidth(chosen.right, widthOf, maxWidth));
+    }
+    const bottomAt = clean.indexOf(" bottom");
+    if (bottomAt > 0) {
+      const left = clean.slice(0, bottomAt + " bottom".length).trim();
+      const right = clean.slice(bottomAt + " bottom".length).trim();
+      if (left && right) return breakToWidth(left, widthOf, maxWidth).concat(breakToWidth(right, widthOf, maxWidth));
+    }
+    let splitAt = -1;
+    for (let i = clean.length - 1; i > 0; i -= 1) {
+      if (clean[i] !== " ") continue;
+      if (widthOf(clean.slice(0, i).trim()) <= maxWidth) {
+        splitAt = i;
+        break;
+      }
+    }
+    if (splitAt > 0) {
+      return [clean.slice(0, splitAt).trim()].concat(breakToWidth(clean.slice(splitAt).trim(), widthOf, maxWidth));
+    }
+    return [clean];
   }
 
   function appendWrappedLines(parent, className, lines) {
     if (!lines.length) return;
     const block = element("p", className);
     lines.forEach((line) => {
-      const row = element("span", "theory-answer-line");
-      row.appendChild(document.createTextNode(line.lead));
-      if (line.rest) {
-        row.appendChild(document.createTextNode(" "));
-        const br = document.createElement("br");
-        br.className = "theory-break-narrow";
-        row.appendChild(br);
-        row.appendChild(document.createTextNode(line.rest));
-      }
+      const row = element("span", "theory-answer-line", line);
+      row.dataset.source = line;
       block.appendChild(row);
     });
     parent.appendChild(block);
+  }
+
+  function fitCardLines(root) {
+    if (!root) return;
+    const sample = document.createElement("span");
+    sample.setAttribute("aria-hidden", "true");
+    sample.style.position = "absolute";
+    sample.style.visibility = "hidden";
+    sample.style.whiteSpace = "nowrap";
+    sample.style.pointerEvents = "none";
+    root.appendChild(sample);
+    root.querySelectorAll(".theory-answer-line").forEach((row) => {
+      const full = row.dataset.source || row.textContent;
+      const style = window.getComputedStyle(row);
+      sample.style.font = style.font;
+      sample.style.letterSpacing = style.letterSpacing;
+      const box = row.closest(".theory-face-hit") || row.parentElement;
+      const max = box ? box.clientWidth : 0;
+      if (!max) return;
+      const lines = breakToWidth(full, (text) => {
+        sample.textContent = text;
+        return sample.getBoundingClientRect().width;
+      }, Math.max(0, max - 2));
+      row.replaceChildren();
+      lines.forEach((line, index) => {
+        if (index) row.appendChild(document.createElement("br"));
+        row.appendChild(document.createTextNode(line));
+      });
+    });
+    sample.remove();
   }
 
   function cardMark() {
@@ -728,6 +801,7 @@
     flipper.append(front, back);
     stack.appendChild(flipper);
     stage.appendChild(stack);
+    fitCardLines(stack);
     settleFlip(flipper, flipped);
     if (state.focusCard) {
       state.focusCard = false;
