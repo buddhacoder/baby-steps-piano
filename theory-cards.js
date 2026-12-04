@@ -58,7 +58,6 @@
   let panel = null;
   let stage = null;
   let countEl = null;
-  let streakEl = null;
   let meterEl = null;
   let categoryEl = null;
   let filterEl = null;
@@ -284,15 +283,32 @@
       if (change && change.name) root.appendChild(element("p", "theory-kb-title", change.name));
       if (change) root.appendChild(buildKeys(change.low || diagram.low, change.high || diagram.high, change.notes, change.shared));
     }
-    const legend = element("p", "theory-kb-legend");
-    diagram.legend.forEach((item) => {
-      const chip = element("span", "theory-kb-legend-item");
-      chip.appendChild(element("span", `theory-kb-swatch is-${item.role}`));
-      chip.appendChild(document.createTextNode(item.label));
-      legend.appendChild(chip);
-    });
-    root.appendChild(legend);
+    const legendItems = legendForDiagram(diagram);
+    if (legendItems.length) {
+      const legend = element("p", "theory-kb-legend");
+      legendItems.forEach((item) => {
+        const chip = element("span", "theory-kb-legend-item");
+        chip.appendChild(element("span", `theory-kb-swatch is-${item.role}`));
+        chip.appendChild(document.createTextNode(item.label));
+        legend.appendChild(chip);
+      });
+      root.appendChild(legend);
+    }
     return root;
+  }
+
+  function legendForDiagram(diagram) {
+    const roles = new Set();
+    let shared = false;
+    (diagram.changes || []).forEach((change) => {
+      (change.notes || []).forEach((note) => roles.add(note.role));
+      if (change.shared && change.shared.length) shared = true;
+    });
+    return (diagram.legend || []).filter((item) => {
+      if (item.role === "shared") return shared;
+      if (item.role === "other") return roles.has("other");
+      return roles.has(item.role);
+    });
   }
 
   function diagramStep(diagram, midi, previous) {
@@ -428,20 +444,13 @@
   }
 
   function updateHeader(label, index, total) {
-    if (!countEl || !streakEl || !meterEl) return;
+    if (!countEl || !meterEl) return;
     countEl.textContent = label;
     const progress = total ? Math.min(1, index / total) : 0;
     meterEl.style.width = `${Math.round(progress * 100)}%`;
     if (meterEl.parentElement) {
       meterEl.parentElement.setAttribute("aria-valuemax", String(total || 0));
       meterEl.parentElement.setAttribute("aria-valuenow", String(Math.min(index, total || 0)));
-    }
-    if (state.product.profile && state.srs.streak > 0 && state.view === "today") {
-      streakEl.hidden = false;
-      streakEl.textContent = state.srs.streak === 1 ? "1-day streak" : `${state.srs.streak}-day streak`;
-    } else {
-      streakEl.hidden = true;
-      streakEl.textContent = "";
     }
   }
 
@@ -568,33 +577,18 @@
     const flipped = state.face === "back";
     const expanded = card.audio ? model.expandCardAudio(card.audio) : null;
     const spec = expanded && card.category !== "Keyboard" ? fitSpec(expanded) : expanded;
-    const flip = document.createElement("button");
-    flip.type = "button";
-    flip.className = flipped ? "theory-card is-back" : "theory-card";
-    flip.dataset.action = "flip";
-    flip.setAttribute("aria-expanded", flipped ? "true" : "false");
-    flip.setAttribute("aria-label", flipped ? "Show the prompt" : "Show the answer");
-
-    const kicker = element("span", "theory-card-kicker");
-    const chip = element("span", state.srs.records[card.id] ? "theory-card-chip" : "theory-card-chip is-new");
-    chip.textContent = state.srs.records[card.id] ? "Review" : "New";
-    const topic = model.topicOf(card);
-    kicker.append(chip, document.createTextNode(topic ? topic.title : card.category));
-    flip.appendChild(kicker);
-
-    const body = element("span", "theory-card-body");
     if (!flipped) {
+      const flip = document.createElement("button");
+      flip.type = "button";
+      flip.className = "theory-card";
+      flip.dataset.action = "flip";
+      flip.setAttribute("aria-expanded", "false");
+      flip.setAttribute("aria-label", "Show the answer");
+      const body = element("span", "theory-card-body");
       body.appendChild(element("span", "theory-card-prompt", card.front));
       body.appendChild(element("span", "theory-card-hint", "Tap to flip"));
-    } else {
-      body.appendChild(element("span", "theory-card-prompt theory-card-answer", card.back));
-      body.appendChild(element("span", "theory-card-why", card.why));
-      body.appendChild(element("span", "theory-card-hint", "Tap to see the prompt"));
-    }
-    flip.appendChild(body);
-    stage.appendChild(flip);
-
-    if (!flipped) {
+      flip.appendChild(body);
+      stage.appendChild(flip);
       if (state.focusCard) {
         state.focusCard = false;
         flip.focus();
@@ -604,6 +598,15 @@
 
     const controls = element("div", "theory-card-controls");
     appendAudioControls(controls, card, spec);
+    const prose = element("div", "theory-card-prose");
+    prose.appendChild(element("p", "theory-card-prompt theory-card-answer", card.back));
+    prose.appendChild(element("p", "theory-card-why", card.why));
+    const backToQuestion = element("button", "theory-cards-text-btn theory-card-flip", "Tap to see the question");
+    backToQuestion.type = "button";
+    backToQuestion.dataset.action = "flip";
+    backToQuestion.setAttribute("aria-label", "Show the question");
+    prose.appendChild(backToQuestion);
+    controls.appendChild(prose);
     const grades = element("div", "theory-card-grades");
     grades.setAttribute("role", "group");
     grades.setAttribute("aria-label", "How well did you know this?");
@@ -620,10 +623,11 @@
     });
     controls.appendChild(grades);
     appendHeardExample(controls, card);
-    stage.insertBefore(controls, flip);
+    stage.appendChild(controls);
     if (state.focusCard) {
       state.focusCard = false;
-      flip.focus();
+      const first = controls.querySelector("[data-action='play']") || controls.querySelector("[data-action='flip']");
+      if (first) first.focus();
     }
   }
 
@@ -641,7 +645,6 @@
     updateHeader(state.onboardStep === 1 ? "1 of 2" : "2 of 2", state.onboardStep, 2);
     stage.replaceChildren();
     const block = element("div", "theory-cards-done theory-onboard");
-    block.appendChild(element("p", "eyebrow", "About a minute"));
     block.appendChild(element("h3", "", state.onboardStep === 1 ? "Where are you with the piano?" : "Where should today's cards start?"));
     block.appendChild(element(
       "p",
@@ -767,35 +770,38 @@
     }
     const flipped = state.face === "back";
     const spec = card.audio ? model.expandCardAudio(card.audio) : null;
-    const flip = document.createElement("button");
-    flip.type = "button";
-    flip.className = flipped ? "theory-card is-back" : "theory-card";
-    flip.dataset.action = "flip";
-    flip.setAttribute("aria-expanded", flipped ? "true" : "false");
-    const kicker = element("span", "theory-card-kicker");
-    kicker.append(element("span", "theory-card-chip", song.pattern), document.createTextNode(song.title));
-    flip.appendChild(kicker);
-    const body = element("span", "theory-card-body");
+    stage.appendChild(element("p", "theory-path-label", song.title));
     if (!flipped) {
+      const flip = document.createElement("button");
+      flip.type = "button";
+      flip.className = "theory-card";
+      flip.dataset.action = "flip";
+      flip.setAttribute("aria-expanded", "false");
+      flip.setAttribute("aria-label", "Show the answer");
+      const body = element("span", "theory-card-body");
       body.appendChild(element("span", "theory-card-prompt", card.front));
       body.appendChild(element("span", "theory-card-hint", "Tap to flip"));
-    } else {
-      body.appendChild(element("span", "theory-card-prompt theory-card-answer", card.back));
-      body.appendChild(element("span", "theory-card-why", card.why));
-      body.appendChild(element("span", "theory-card-hint", "Tap to see the prompt"));
+      flip.appendChild(body);
+      stage.appendChild(flip);
+      return;
     }
-    flip.appendChild(body);
-    stage.appendChild(flip);
-    if (!flipped) return;
-
     const controls = element("div", "theory-card-controls");
     appendAudioControls(controls, card, spec);
+    const prose = element("div", "theory-card-prose");
+    prose.appendChild(element("p", "theory-card-prompt theory-card-answer", card.back));
+    prose.appendChild(element("p", "theory-card-why", card.why));
+    const backToQuestion = element("button", "theory-cards-text-btn theory-card-flip", "Tap to see the question");
+    backToQuestion.type = "button";
+    backToQuestion.dataset.action = "flip";
+    backToQuestion.setAttribute("aria-label", "Show the question");
+    prose.appendChild(backToQuestion);
+    controls.appendChild(prose);
     const row = element("div", "theory-card-grades");
     const prev = element("button", "theory-card-grade", "Back");
     prev.type = "button";
     prev.dataset.action = "decode-prev";
-    prev.disabled = state.decodeIndex === 0 && state.face === "front";
-    const next = element("button", "theory-card-grade is-good", state.decodeIndex === cards.length - 1 ? "Finish" : "Next");
+    prev.disabled = state.decodeIndex === 0;
+    const next = element("button", "theory-card-grade", state.decodeIndex === cards.length - 1 ? "Finish" : "Next");
     next.type = "button";
     next.dataset.action = "decode-next";
     row.append(prev, next);
@@ -807,7 +813,6 @@
     updateHeader(productApi.isPro(state.product) ? "Pro" : "Free", 0, 0);
     stage.replaceChildren();
     const block = element("div", "theory-upgrade");
-    block.appendChild(element("p", "eyebrow", "Pro"));
     block.appendChild(element("h3", "", productApi.isPro(state.product) ? "Pro is on for this browser." : "When a short set isn’t enough."));
     block.appendChild(element(
       "p",
@@ -931,7 +936,7 @@
       return;
     }
     const opened = ensureSession();
-    paintPath(true);
+    paintPath(opened.blocked ? null : opened.session);
     if (opened.blocked) {
       updateHeader("Today", 0, 0);
       renderLimit();
@@ -1028,35 +1033,19 @@
     render();
   }
 
-  function paintPath(show) {
+  function paintPath(session) {
     if (!pathEl) return;
-    if (!show || !state.cards.length) {
+    const card = currentCard(session);
+    const topic = card && model.topicOf(card);
+    const label = topic ? topic.title : (card && card.category) || "";
+    if (!label) {
       pathEl.hidden = true;
       pathEl.replaceChildren();
       return;
     }
-    const rows = model.topicMastery(state.cards, state.srs.records);
-    const focus = model.focusTopic(state.product.profile && state.product.profile.goal);
     pathEl.hidden = false;
     pathEl.replaceChildren();
-    const current = rows.find((row) => row.id === focus.id) || rows[0];
-    pathEl.appendChild(element(
-      "p",
-      "theory-path-label",
-      current ? "Level " + current.level + " · " + current.title + " · " + current.known + " of " + current.total + " known" : ""
-    ));
-    const meters = element("div", "theory-path-meters");
-    meters.setAttribute("role", "img");
-    meters.setAttribute("aria-label", "Mastery by topic");
-    rows.forEach((row) => {
-      const meter = element("span", row.id === focus.id ? "theory-path-meter is-current" : "theory-path-meter");
-      meter.title = row.title + ": " + row.known + " of " + row.total;
-      const fill = element("span", "theory-path-fill");
-      fill.style.width = (row.total ? Math.round((row.known / row.total) * 100) : 0) + "%";
-      meter.appendChild(fill);
-      meters.appendChild(meter);
-    });
-    pathEl.appendChild(meters);
+    pathEl.appendChild(element("p", "theory-path-label", label));
   }
 
   function onPaste(form) {
@@ -1239,21 +1228,18 @@
     panel.replaceChildren();
     const layout = element("div", "theory-cards-layout");
     const head = element("div", "theory-cards-head");
-    const lab = element("button", "theory-cards-lab", "Piano Lab");
+    const lab = element("button", "theory-cards-lab", "Back");
     lab.type = "button";
     lab.dataset.action = "lab";
     lab.setAttribute("aria-label", "Back to the piano lab");
     head.appendChild(lab);
-    const titles = element("div", "");
-    titles.appendChild(element("p", "eyebrow", "Today"));
+    const titles = element("div", "theory-cards-titles");
     titles.appendChild(element("h2", "", "Theory Cards"));
     head.appendChild(titles);
     const stats = element("div", "theory-cards-stats");
     countEl = element("span", "theory-cards-count", "Loading");
     countEl.setAttribute("aria-live", "polite");
-    streakEl = element("span", "theory-cards-streak");
-    streakEl.hidden = true;
-    stats.append(countEl, streakEl);
+    stats.appendChild(countEl);
     head.appendChild(stats);
     layout.appendChild(head);
 

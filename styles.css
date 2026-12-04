@@ -8049,8 +8049,323 @@ body.feel-state-complete .today-practice-card {
   gap: 0.4rem;
 }
 
-.theory-kb.is-example .theory-kb-legend {
-  display: none;
+body[data-active-mode="cards"] .theory-cards-filter select {
+  font-size: 16px;
+  min-height: 44px;
+}
+
+/* Cards mode is a method-book page. These rules do not apply to other modes. */
+body[data-active-mode="cards"] {
+  --coach-dock-space: 0px;
+  --coach-minimized-space: 0px;
+  background: #f7f4ef;
+  color: #1c1915;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+body[data-active-mode="cards"] h1,
+body[data-active-mode="cards"] h2,
+body[data-active-mode="cards"] h3,
+body[data-active-mode="cards"] strong {
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+body[data-active-mode="cards"] .studio-nav,
+body[data-active-mode="cards"] .keyboard-dock,
+body[data-active-mode="cards"] #keyCenterDrawer,
+body[data-active-mode="cards"] #keyCenterDrawerBackdrop,
+body[data-active-mode="cards"] .console {
+  display: none !important;
+}
+
+body[data-active-mode="cards"] .app-shell {
+  max-width: 860px;
+  padding: 0.85rem 1rem 1.6rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+body[data-active-mode="cards"] .theory-cards-panel:hover,
+body[data-active-mode="cards"] button:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout {
+  width: min(40rem, 100%);
+  gap: 0.7rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-head {
+  align-items: center;
+}
+
+body[data-active-mode="cards"] .theory-cards-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #1c1915;
+}
+
+body[data-active-mode="cards"] .theory-cards-lab {
+  width: auto;
+  min-height: 44px;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #3f3a33;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: #5c564c;
+  font-size: 0.92rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-meter {
+  height: 1px;
+  border-radius: 0;
+  background: #d9d3c8;
+}
+
+body[data-active-mode="cards"] .theory-cards-meter > span {
+  border-radius: 0;
+  background: #1c1915;
+}
+
+body[data-active-mode="cards"] .theory-cards-tabs {
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: 1px solid #e4dfd6;
+}
+
+body[data-active-mode="cards"] .theory-cards-tab {
+  width: auto;
+  min-height: 44px;
+  padding: 0.35rem 0 0.45rem;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #6d675e;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-tab.is-selected {
+  background: transparent;
+  border-color: transparent transparent #1c1915;
+  color: #1c1915;
+  font-weight: 600;
+}
+
+body[data-active-mode="cards"] .theory-cards-filter {
+  color: #5c564c;
+  font-weight: 500;
+  font-size: 0.78rem;
+  gap: 0.1rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-filter select,
+body[data-active-mode="cards"] .theory-paste textarea,
+body[data-active-mode="cards"] .theory-waitlist input {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #d9d3c8;
+  border-radius: 0;
+  box-shadow: none;
+  color: #1c1915;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  resize: none;
+}
+
+body[data-active-mode="cards"] .theory-path-label {
+  margin: 0;
+  color: #5c564c;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-card {
+  width: 100%;
+  min-height: 0;
+  padding: 0.15rem 0 0.2rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-card-prompt,
+body[data-active-mode="cards"] .theory-card-why,
+body[data-active-mode="cards"] .theory-upgrade > p,
+body[data-active-mode="cards"] .theory-song-blurb,
+body[data-active-mode="cards"] .theory-choice-detail,
+body[data-active-mode="cards"] .theory-cards-done p,
+body[data-active-mode="cards"] .theory-decode-note,
+body[data-active-mode="cards"] .theory-card-caption {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+body[data-active-mode="cards"] .theory-card-prompt {
+  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+  line-height: 1.3;
+  font-weight: 600;
+  color: #1c1915;
+}
+
+body[data-active-mode="cards"] .theory-card-answer {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+body[data-active-mode="cards"] .theory-card-why {
+  margin: 0.35rem 0 0;
+  color: #3f3a33;
+  font-size: 1rem;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+body[data-active-mode="cards"] .theory-card-prose {
+  display: grid;
+  gap: 0.15rem;
+  max-width: 38rem;
+}
+
+body[data-active-mode="cards"] .theory-card-hint,
+body[data-active-mode="cards"] .theory-card-flip {
+  margin-top: 0.65rem;
+  color: #6d675e;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body[data-active-mode="cards"] button.theory-card-play {
+  width: auto;
+  justify-self: start;
+  min-width: 6.5rem;
+  min-height: 44px;
+  padding: 0.4rem 1.05rem;
+  border-radius: 2px;
+  border: 1px solid #1c1915;
+  background: #1c1915;
+  color: #f7f4ef;
+  -webkit-text-fill-color: #f7f4ef;
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] button.theory-card-play:hover,
+body[data-active-mode="cards"] button.theory-card-play[aria-pressed="true"] {
+  background: #1c1915;
+  color: #f7f4ef;
+  -webkit-text-fill-color: #f7f4ef;
+}
+
+body[data-active-mode="cards"] .theory-card-grade,
+body[data-active-mode="cards"] .theory-card-grade.is-again,
+body[data-active-mode="cards"] .theory-card-grade.is-good,
+body[data-active-mode="cards"] .theory-card-grade.is-easy {
+  min-height: 44px;
+  border-radius: 2px;
+  border: 1px solid #cfc8bc;
+  background: transparent;
+  color: #1c1915;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-cards-more,
+body[data-active-mode="cards"] .theory-cards-done .btn-primary {
+  width: auto;
+  justify-self: start;
+  min-height: 44px;
+  border-radius: 2px;
+  border: 1px solid #1c1915;
+  background: #1c1915;
+  color: #f7f4ef;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-text-btn {
+  width: auto;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0.2rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #1c1915;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-choice,
+body[data-active-mode="cards"] .theory-song,
+body[data-active-mode="cards"] .theory-plan {
+  border-radius: 2px;
+  border: 1px solid #d9d3c8;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-choice.is-selected,
+body[data-active-mode="cards"] .theory-plan.is-selected {
+  border-color: #1c1915;
+  box-shadow: none;
+  background: transparent;
+}
+
+body[data-active-mode="cards"] .theory-song-pattern,
+body[data-active-mode="cards"] .theory-plan-price,
+body[data-active-mode="cards"] .theory-choice-title,
+body[data-active-mode="cards"] .theory-song-title {
+  color: #1c1915;
+}
+
+body[data-active-mode="cards"] .theory-heard {
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+body[data-active-mode="cards"] .theory-heard-line {
+  color: #5c564c;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-kb-legend {
+  color: #5c564c;
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-done h3,
+body[data-active-mode="cards"] .theory-song-list h3,
+body[data-active-mode="cards"] .theory-upgrade h3 {
+  font-size: 1.35rem;
+  color: #1c1915;
 }
 
 .theory-kb-title {
@@ -8257,53 +8572,3 @@ body.feel-state-complete .today-practice-card {
   font-weight: 700;
 }
 
-body[data-active-mode="cards"] {
-  --coach-dock-space: 0px;
-  --coach-minimized-space: 0px;
-}
-
-body[data-active-mode="cards"] .studio-nav,
-body[data-active-mode="cards"] .keyboard-dock,
-body[data-active-mode="cards"] #keyCenterDrawer,
-body[data-active-mode="cards"] #keyCenterDrawerBackdrop,
-body[data-active-mode="cards"] .console {
-  display: none !important;
-}
-
-body[data-active-mode="cards"] .app-shell {
-  max-width: 860px;
-  padding: 0.75rem 0.85rem 1.5rem;
-}
-
-body[data-active-mode="cards"] .theory-cards-layout {
-  width: min(44rem, 100%);
-}
-
-button.theory-card-play {
-  background: #0b3f9e;
-  color: #ffffff;
-  -webkit-text-fill-color: #ffffff;
-  font-weight: 800;
-  font-size: 1.08rem;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  text-shadow: none;
-}
-
-button.theory-card-play:hover,
-button.theory-card-play[aria-pressed="true"] {
-  background: #08327c;
-  color: #ffffff;
-  -webkit-text-fill-color: #ffffff;
-}
-
-body[data-active-mode="cards"] .theory-card-play,
-body[data-active-mode="cards"] .theory-card-grade {
-  min-height: 52px;
-  font-size: 1.08rem;
-}
-
-body[data-active-mode="cards"] .theory-cards-filter select {
-  font-size: 16px;
-  min-height: 44px;
-}
