@@ -8741,9 +8741,9 @@ body[data-active-mode="cards"] .theory-face-hint {
 }
 
 body[data-active-mode="cards"] .theory-face-topic {
-  top: 1.05rem;
-  left: 4.6rem;
-  right: 4.6rem;
+  top: 6.2rem;
+  left: 1.15rem;
+  right: 1.15rem;
   font-size: 1rem;
   letter-spacing: 0.03em;
 }
@@ -8767,7 +8767,7 @@ body[data-active-mode="cards"] .theory-face-hint {
 body[data-active-mode="cards"] .theory-face.is-back {
   display: flex;
   flex-direction: column;
-  padding: 3.6rem 1.05rem 0.35rem;
+  padding: clamp(6.35rem, 14.2vw, 7.05rem) 1.05rem 0.35rem;
   cursor: pointer;
 }
 
@@ -8933,47 +8933,67 @@ body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-easy {
 
 body[data-active-mode="cards"] .theory-face-brand {
   position: absolute;
-  top: 0.7rem;
-  left: 0.75rem;
+  top: 0.4rem;
+  left: 0.5rem;
   z-index: 3;
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: calc(100% - 1.5rem);
+  align-items: flex-start;
+  gap: 0.45rem;
+  max-width: calc(100% - 1rem);
   pointer-events: none;
 }
 
 body[data-active-mode="cards"] .theory-mark {
   position: relative;
-  display: block;
-  width: 2.85rem;
-  height: 2.85rem;
-  border-radius: 50%;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.06rem;
+  width: clamp(7.7rem, 22vw, 8.7rem);
+  height: auto;
+  border-radius: 0;
+  overflow: visible;
   flex: 0 0 auto;
   background: transparent;
 }
 
 body[data-active-mode="cards"] .theory-mark img {
-  position: absolute;
-  width: 160%;
-  height: 160%;
+  position: static;
+  display: block;
+  height: auto;
   max-width: none;
-  left: -29.84%;
-  top: -17.81%;
   border: 0;
   border-radius: 0;
   background: transparent;
   pointer-events: none;
 }
 
+body[data-active-mode="cards"] .theory-mark-roundel {
+  width: clamp(3.7rem, 9.2vw, 4.2rem);
+}
+
+body[data-active-mode="cards"] .theory-mark-word {
+  width: 100%;
+}
+
 body[data-active-mode="cards"] .theory-back-topic {
+  margin-top: 1.15rem;
   font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
   font-size: 1rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
   color: #6e675d;
   text-align: left;
+  white-space: nowrap;
+}
+
+@media (min-width: 721px) {
+  body[data-active-mode="cards"] .theory-face-topic {
+    top: 1.15rem;
+    left: 11rem;
+    right: 11rem;
+  }
 }
 
 @media (max-width: 720px) {

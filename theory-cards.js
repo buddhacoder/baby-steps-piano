@@ -670,11 +670,18 @@
 
   function cardMark() {
     const wrap = element("span", "theory-mark");
-    const img = document.createElement("img");
-    img.src = "./assets/baby-steps-icon.png";
-    img.alt = "Baby Steps";
-    img.draggable = false;
-    wrap.appendChild(img);
+    const roundel = document.createElement("img");
+    roundel.className = "theory-mark-roundel";
+    roundel.src = "./assets/baby-steps-roundel.png?v=20261204logo";
+    roundel.alt = "Baby Steps";
+    roundel.draggable = false;
+    const word = document.createElement("img");
+    word.className = "theory-mark-word";
+    word.src = "./assets/baby-steps-wordmark.png?v=20261204logo";
+    word.alt = "";
+    word.setAttribute("aria-hidden", "true");
+    word.draggable = false;
+    wrap.append(roundel, word);
     return wrap;
   }
 
