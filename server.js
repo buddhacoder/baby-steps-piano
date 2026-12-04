@@ -48,6 +48,7 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
   '.mid': 'audio/midi'
@@ -1249,6 +1250,209 @@ async function probePollinationsStatus() {
   }
 }
 
+const productRules = require('./theory-cards-product');
+const WAITLIST_PATH = path.join(ROOT, 'data', 'waitlist.json');
+
+function stripeConfig() {
+  return productRules.checkoutConfigured(
+    process.env.STRIPE_SECRET_KEY,
+    process.env.STRIPE_PRICE_MONTHLY,
+    process.env.STRIPE_PRICE_YEARLY
+  );
+}
+
+function publicOrigin(req) {
+  const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const proto = forwarded || 'http';
+  const host = req.headers.host || `localhost:${PORT}`;
+  return `${proto}://${host}`;
+}
+
+function loadSongDecodes() {
+  const file = path.join(ROOT, 'data', 'song-decodes.json');
+  const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return Array.isArray(payload.songs) ? payload.songs : [];
+}
+
+function clipText(value, max) {
+  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function pastedSong(body) {
+  const pattern = clipText(body && body.pattern, 180);
+  if (!pattern) return null;
+  return {
+    title: clipText(body.title, 80) || 'Your chords',
+    pattern,
+    key: clipText(body.key, 40),
+    summary: clipText(body.summary, 400)
+  };
+}
+
+function lifetimeReady() {
+  return productRules.checkoutConfigured(
+    process.env.STRIPE_SECRET_KEY,
+    process.env.STRIPE_PRICE_LIFETIME,
+    process.env.STRIPE_PRICE_LIFETIME
+  ).ok;
+}
+
+async function stripeRequest(method, stripePath, params) {
+  const key = String(process.env.STRIPE_SECRET_KEY || '').trim();
+  const response = await fetchWithTimeout(`https://api.stripe.com/v1/${stripePath}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: params ? new URLSearchParams(params).toString() : undefined
+  }, 8000);
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = payload && payload.error && payload.error.message ? payload.error.message : 'Stripe request failed';
+    throw new Error(message);
+  }
+  return payload;
+}
+
+async function handleSongDecode(req, res) {
+  try {
+    const body = await readJsonBody(req);
+    const songId = String(body.songId || '').slice(0, 80);
+    const song = loadSongDecodes().find((item) => item && item.id === songId) || pastedSong(body);
+    if (!song) {
+      sendJson(res, 404, { text: null, source: 'none' });
+      return;
+    }
+    const fallback = { text: song.summary || '', source: 'cards' };
+    const key = String(process.env.OPENAI_API_KEY || '').trim();
+    if (!key || key.includes('your_api_key')) {
+      sendJson(res, 200, fallback);
+      return;
+    }
+    const prompt = [
+      'Write two sentences for an adult returning to piano.',
+      'Explain why this chord pattern feels the way it does.',
+      'Do not quote lyrics. Do not invent a melody. Do not name songs you were not given.',
+      `Title: ${song.title}`,
+      `Pattern: ${song.pattern}`,
+      `Key: ${song.key}`,
+      `Notes: ${song.summary || ''}`
+    ].join('\n');
+    const apiRes = await fetchWithTimeout('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: OPENAI_MODEL,
+        input: prompt,
+        max_output_tokens: 160
+      })
+    }, 6000);
+    const payload = await apiRes.json().catch(() => ({}));
+    const text = extractChatCompletionText(payload) || payload.output_text || '';
+    sendJson(res, 200, text && String(text).trim() ? { text: String(text).trim(), source: 'openai' } : fallback);
+  } catch {
+    sendJson(res, 200, { text: null, source: 'cards' });
+  }
+}
+
+function readWaitlist() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(WAITLIST_PATH, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function handleWaitlist(req, res) {
+  try {
+    const body = await readJsonBody(req);
+    const email = productRules.normalizeEmail(body.email);
+    if (!email) {
+      sendJson(res, 400, { ok: false, error: 'Enter a real email address.' });
+      return;
+    }
+    const source = String(body.source || 'landing').slice(0, 40);
+    const list = readWaitlist();
+    if (!list.some((entry) => entry && entry.email === email)) {
+      list.push({ email, source, at: new Date().toISOString() });
+      fs.mkdirSync(path.dirname(WAITLIST_PATH), { recursive: true });
+      fs.writeFileSync(WAITLIST_PATH, JSON.stringify(list, null, 2));
+    }
+    sendJson(res, 200, { ok: true });
+  } catch {
+    sendJson(res, 400, { ok: false, error: 'The list could not be saved.' });
+  }
+}
+
+function handleBillingStatus(req, res) {
+  const checkout = stripeConfig();
+  sendJson(res, 200, {
+    checkout: checkout.ok,
+    reason: checkout.reason,
+    devPro: ['1', 'true', 'yes'].includes(String(process.env.THEORY_CARDS_DEV_PRO || '').trim().toLowerCase()),
+    monthly: productRules.PRICE_MONTHLY,
+    yearly: productRules.PRICE_YEARLY,
+    lifetime: lifetimeReady(),
+    lifetimePrice: productRules.PRICE_LIFETIME,
+    foundingCap: productRules.FOUNDING_CAP
+  });
+}
+
+async function handleBillingCheckout(req, res) {
+  const checkout = stripeConfig();
+  try {
+    const body = await readJsonBody(req);
+    const choice = productRules.checkoutPlan(body.plan);
+    if (choice.field === 'lifetime') {
+      if (!lifetimeReady()) {
+        sendJson(res, 503, { error: 'Lifetime checkout is not configured.', reason: 'missing' });
+        return;
+      }
+    } else if (!checkout.ok) {
+      sendJson(res, 503, { error: 'Checkout is not configured.', reason: checkout.reason });
+      return;
+    }
+    const price = choice.field === 'lifetime'
+      ? process.env.STRIPE_PRICE_LIFETIME
+      : choice.field === 'yearly'
+        ? process.env.STRIPE_PRICE_YEARLY
+        : process.env.STRIPE_PRICE_MONTHLY;
+    const origin = publicOrigin(req);
+    const session = await stripeRequest('POST', 'checkout/sessions', {
+      mode: choice.mode,
+      'line_items[0][price]': price,
+      'line_items[0][quantity]': '1',
+      success_url: `${origin}/index.html?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/index.html?checkout=cancel&mode=cards`,
+      'metadata[plan]': choice.field
+    });
+    sendJson(res, 200, { url: session.url || '' });
+  } catch (error) {
+    sendJson(res, 502, { error: 'Checkout could not start.' });
+  }
+}
+
+async function handleBillingConfirm(req, res, reqUrl) {
+  const checkout = stripeConfig();
+  const sessionId = String(reqUrl.searchParams.get('session_id') || '');
+  if ((!checkout.ok && !lifetimeReady()) || !sessionId.startsWith('cs_test_')) {
+    sendJson(res, 200, { pro: false });
+    return;
+  }
+  try {
+    const session = await stripeRequest('GET', `checkout/sessions/${encodeURIComponent(sessionId)}`);
+    const paid = session && session.livemode === false && (session.payment_status === 'paid' || session.status === 'complete');
+    sendJson(res, 200, { pro: Boolean(paid), plan: session && session.metadata ? session.metadata.plan : '' });
+  } catch {
+    sendJson(res, 200, { pro: false });
+  }
+}
+
 const server = http.createServer((req, res) => {
   const reqUrl = new URL(req.url, `http://${req.headers.host}`);
 
@@ -1280,12 +1484,38 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (req.method === 'GET' && reqUrl.pathname === '/api/billing/status') {
+    handleBillingStatus(req, res);
+    return;
+  }
+
+  if (req.method === 'POST' && reqUrl.pathname === '/api/billing/checkout') {
+    void handleBillingCheckout(req, res);
+    return;
+  }
+
+  if (req.method === 'GET' && reqUrl.pathname === '/api/billing/confirm') {
+    void handleBillingConfirm(req, res, reqUrl);
+    return;
+  }
+
+  if (req.method === 'POST' && reqUrl.pathname === '/api/song-decode') {
+    void handleSongDecode(req, res);
+    return;
+  }
+
+  if (req.method === 'POST' && reqUrl.pathname === '/api/waitlist') {
+    void handleWaitlist(req, res);
+    return;
+  }
+
   if (req.method !== 'GET') {
     sendJson(res, 405, { error: 'Method not allowed' });
     return;
   }
 
-  const filePath = safePath(reqUrl.pathname);
+  const requestPath = reqUrl.pathname === '/welcome' ? '/landing.html' : reqUrl.pathname;
+  const filePath = safePath(requestPath);
   if (!filePath) {
     sendJson(res, 400, { error: 'Invalid path' });
     return;

@@ -5,7 +5,7 @@
   "description": "ADHD-friendly adult piano learning app with AI coach and progress tracking",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check app.js",
+    "check": "node --check server.js && node --check app.js && node --check theory-cards-model.js && node --check theory-cards-product.js && node --check theory-cards.js && node scripts/check-theory-cards.js",
     "audio:build-chords": "node scripts/build-dcd-chord-pack.mjs",
     "video:studio": "remotion studio remotion/index.js",
     "video:render": "remotion render remotion/index.js BabyStepsPromo out/baby-steps-promo.mp4 --codec=h264"

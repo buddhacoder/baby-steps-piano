@@ -1,0 +1,22 @@
+{
+  "name": "Theory Cards",
+  "short_name": "Theory Cards",
+  "description": "Learn music theory in a few minutes a day, with cards you can hear and see on a keyboard.",
+  "start_url": "./index.html?mode=cards",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#1d6dee",
+  "icons": [
+    {
+      "src": "./assets/favicon-32.png?v=20260212b",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/apple-touch-icon.png?v=20260212b",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

@@ -86,14 +86,16 @@ h2 {
 body[data-active-mode="compose"] .app-shell,
 body[data-active-mode="create"] .app-shell,
 body[data-active-mode="coach"] .app-shell,
-body[data-active-mode="theory"] .app-shell {
+body[data-active-mode="theory"] .app-shell,
+body[data-active-mode="cards"] .app-shell {
   padding-bottom: calc(var(--coach-dock-space) + 2rem);
 }
 
 body.coach-is-minimized[data-active-mode="compose"] .app-shell,
 body.coach-is-minimized[data-active-mode="create"] .app-shell,
 body.coach-is-minimized[data-active-mode="coach"] .app-shell,
-body.coach-is-minimized[data-active-mode="theory"] .app-shell {
+body.coach-is-minimized[data-active-mode="theory"] .app-shell,
+body.coach-is-minimized[data-active-mode="cards"] .app-shell {
   padding-bottom: calc(var(--coach-minimized-space) + 1.25rem);
 }
 
@@ -5680,7 +5682,8 @@ body[data-active-mode="theory"] .console #progressionOutput {
   body[data-active-mode="compose"] .app-shell,
   body[data-active-mode="create"] .app-shell,
   body[data-active-mode="coach"] .app-shell,
-  body[data-active-mode="theory"] .app-shell {
+  body[data-active-mode="theory"] .app-shell,
+  body[data-active-mode="cards"] .app-shell {
     padding-bottom: calc(var(--coach-dock-space) + 1.7rem);
   }
 
@@ -5788,14 +5791,16 @@ body[data-active-mode="theory"] .console #progressionOutput {
   body[data-active-mode="compose"] .app-shell,
   body[data-active-mode="create"] .app-shell,
   body[data-active-mode="coach"] .app-shell,
-  body[data-active-mode="theory"] .app-shell {
+  body[data-active-mode="theory"] .app-shell,
+  body[data-active-mode="cards"] .app-shell {
     padding-bottom: calc(var(--coach-dock-space) + 1.2rem);
   }
 
   body.coach-is-minimized[data-active-mode="compose"] .app-shell,
   body.coach-is-minimized[data-active-mode="create"] .app-shell,
   body.coach-is-minimized[data-active-mode="coach"] .app-shell,
-  body.coach-is-minimized[data-active-mode="theory"] .app-shell {
+  body.coach-is-minimized[data-active-mode="theory"] .app-shell,
+  body.coach-is-minimized[data-active-mode="cards"] .app-shell {
     padding-bottom: calc(var(--coach-minimized-space) + 0.95rem);
   }
 
@@ -7590,3 +7595,1418 @@ body.feel-state-complete .today-practice-card {
   background: rgba(40, 160, 100, 0.2);
   transform: translateY(-1px);
 }
+
+/* Theory Cards */
+.theory-cards-panel {
+  grid-column: 1 / -1;
+}
+
+.theory-cards-panel:hover {
+  transform: none;
+}
+
+.theory-cards-layout {
+  width: min(40rem, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.theory-cards-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.theory-cards-head h2 {
+  margin-top: 0.12rem;
+}
+
+.theory-cards-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.12rem;
+  min-width: 6.5rem;
+}
+
+.theory-cards-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #1d3459;
+  font-size: 0.98rem;
+}
+
+.theory-cards-streak {
+  color: #8a5a12;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.theory-cards-meter {
+  height: 0.42rem;
+  border-radius: 999px;
+  background: rgba(33, 118, 255, 0.12);
+  overflow: hidden;
+}
+
+.theory-cards-meter > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6aa7ff, #1d6dee);
+}
+
+.theory-cards-filter {
+  display: grid;
+  gap: 0.28rem;
+  color: #4f6181;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.theory-cards-filter select {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.theory-card {
+  width: 100%;
+  min-height: 9.5rem;
+  display: block;
+  text-align: left;
+  border-radius: 18px;
+  padding: 0.95rem 1rem 1rem;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(64, 86, 126, 0.18);
+  box-shadow: var(--shadow-md);
+  touch-action: manipulation;
+}
+
+.theory-card:hover,
+.theory-card-grade:hover,
+.theory-card-play:hover,
+.theory-cards-more:hover {
+  transform: none;
+}
+
+.theory-card-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #5a6681;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.theory-card-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.08rem 0.42rem;
+  background: var(--accent-soft);
+  color: #1d4ea8;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.theory-card-chip.is-new {
+  background: #e7f6ee;
+  color: #0c7a49;
+}
+
+.theory-card-body {
+  display: block;
+  margin-top: 0.7rem;
+}
+
+.theory-card-prompt {
+  display: block;
+  font-family: "Urbanist", "SF Pro Display", "Avenir Next", sans-serif;
+  font-size: clamp(1.2rem, 2.4vw, 1.55rem);
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.theory-card-answer {
+  font-size: clamp(1.05rem, 2vw, 1.28rem);
+  font-weight: 650;
+}
+
+.theory-card-why {
+  display: block;
+  margin-top: 0.7rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.theory-card-hint {
+  display: block;
+  margin-top: 0.85rem;
+  color: #7b879c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.theory-card-controls {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.theory-card-play,
+.theory-cards-more {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+  touch-action: manipulation;
+}
+
+.theory-card-caption {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.theory-card-grades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.theory-card-grade {
+  width: 100%;
+  min-height: 48px;
+  font-size: 0.95rem;
+  touch-action: manipulation;
+}
+
+.theory-card-grade.is-again {
+  background: #fff4e4;
+  border-color: rgba(196, 132, 42, 0.45);
+  color: #8a4e08;
+}
+
+.theory-card-grade.is-good {
+  background: #e8f8ef;
+  border-color: rgba(16, 140, 84, 0.4);
+  color: #0d6b40;
+}
+
+.theory-card-grade.is-easy {
+  background: #e7f0ff;
+  border-color: rgba(29, 109, 238, 0.4);
+  color: #184ea8;
+}
+
+.theory-cards-done {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.4rem 0.1rem 0.2rem;
+}
+
+.theory-cards-done h3 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.theory-cards-done p {
+  margin: 0 0 0.35rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .theory-cards-head {
+    align-items: flex-start;
+  }
+
+  .theory-card {
+    min-height: 8.4rem;
+    padding: 0.85rem 0.9rem 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theory-card,
+  .theory-card-grade,
+  .theory-card-play {
+    transition: none;
+  }
+}
+
+.theory-cards-nav-link {
+  color: #1d4ea8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 0.35rem 0.2rem;
+  white-space: nowrap;
+}
+
+.theory-cards-nav-link:focus-visible,
+.theory-card:focus-visible,
+.theory-card-play:focus-visible,
+.theory-card-grade:focus-visible,
+.theory-choice:focus-visible,
+.theory-cards-tab:focus-visible,
+.theory-song:focus-visible,
+.theory-plan:focus-visible,
+.theory-cards-text-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.theory-cards-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.theory-cards-tab {
+  min-height: 44px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.theory-cards-tab.is-selected {
+  background: #1d6dee;
+  border-color: #1d6dee;
+  color: white;
+}
+
+.theory-choice-grid,
+.theory-song-list,
+.theory-upgrade,
+.theory-cards-actions {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.theory-choice,
+.theory-song,
+.theory-plan {
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.theory-choice.is-selected,
+.theory-plan.is-selected {
+  border-color: #1d6dee;
+  box-shadow: inset 0 0 0 1px #1d6dee;
+}
+
+.theory-choice-title,
+.theory-song-title,
+.theory-plan-price {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.theory-choice-detail,
+.theory-song-blurb,
+.theory-plan-period,
+.theory-song-meta {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.theory-song-pattern {
+  color: #1d4ea8;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.theory-cards-more:disabled,
+.theory-plan:disabled,
+.theory-card-grade:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.theory-cards-text-btn {
+  min-height: 44px;
+  background: transparent;
+}
+
+.theory-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.theory-paste {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.theory-paste textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  font-size: 16px;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.theory-path {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.theory-path-label {
+  margin: 0;
+  color: #3e4d68;
+  font-size: 0.82rem;
+}
+
+.theory-path-meters {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.28rem;
+}
+
+.theory-path-meter {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: #e4e9f2;
+  overflow: hidden;
+}
+
+.theory-path-meter.is-current {
+  outline: 2px solid #1d6dee;
+  outline-offset: 1px;
+}
+
+.theory-path-fill {
+  display: block;
+  height: 100%;
+  background: #1d6dee;
+}
+
+.theory-heard {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.theory-heard-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  align-items: center;
+  margin: 0;
+  color: #3e4d68;
+  font-size: 0.92rem;
+}
+
+.theory-heard .theory-cards-text-btn {
+  width: auto;
+  min-height: 44px;
+}
+
+.theory-waitlist {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.theory-waitlist input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.theory-decode-note {
+  margin: 0;
+  color: #3e4d68;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .theory-plan-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.theory-kb {
+  display: grid;
+  gap: 0.4rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-filter select {
+  font-size: 16px;
+  min-height: 44px;
+}
+
+/* Cards mode. Study is a card stack; other views stay a quiet page. */
+body[data-active-mode="cards"] {
+  --coach-dock-space: 0px;
+  --coach-minimized-space: 0px;
+  background: #f7f4ef;
+  color: #1c1915;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+body[data-active-mode="cards"] h1,
+body[data-active-mode="cards"] h2,
+body[data-active-mode="cards"] h3,
+body[data-active-mode="cards"] strong {
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+body[data-active-mode="cards"] .studio-nav,
+body[data-active-mode="cards"] .keyboard-dock,
+body[data-active-mode="cards"] #keyCenterDrawer,
+body[data-active-mode="cards"] #keyCenterDrawerBackdrop,
+body[data-active-mode="cards"] .console {
+  display: none !important;
+}
+
+body[data-active-mode="cards"] .app-shell {
+  max-width: 860px;
+  padding: 0.85rem 1rem 1.6rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+body[data-active-mode="cards"] .theory-cards-panel:hover,
+body[data-active-mode="cards"] button:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout {
+  width: min(40rem, 100%);
+  gap: 0.7rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-head {
+  align-items: center;
+}
+
+body[data-active-mode="cards"] .theory-cards-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #1c1915;
+}
+
+body[data-active-mode="cards"] .theory-cards-lab {
+  width: auto;
+  min-height: 44px;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #3f3a33;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: #5c564c;
+  font-size: 0.92rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-meter {
+  height: 1px;
+  border-radius: 0;
+  background: #d9d3c8;
+}
+
+body[data-active-mode="cards"] .theory-cards-meter > span {
+  border-radius: 0;
+  background: #1c1915;
+}
+
+body[data-active-mode="cards"] .theory-cards-tabs {
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: 1px solid #e4dfd6;
+}
+
+body[data-active-mode="cards"] .theory-cards-tab {
+  width: auto;
+  min-height: 44px;
+  padding: 0.35rem 0 0.45rem;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #6d675e;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-tab.is-selected {
+  background: transparent;
+  border-color: transparent transparent #1c1915;
+  color: #1c1915;
+  font-weight: 600;
+}
+
+body[data-active-mode="cards"] .theory-cards-filter {
+  color: #5c564c;
+  font-weight: 500;
+  font-size: 0.78rem;
+  gap: 0.1rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-filter select,
+body[data-active-mode="cards"] .theory-paste textarea,
+body[data-active-mode="cards"] .theory-waitlist input {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #d9d3c8;
+  border-radius: 0;
+  box-shadow: none;
+  color: #1c1915;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  resize: none;
+}
+
+body[data-active-mode="cards"] .theory-path-label {
+  margin: 0;
+  color: #5c564c;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-card {
+  width: 100%;
+  min-height: 0;
+  padding: 0.15rem 0 0.2rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-card-prompt,
+body[data-active-mode="cards"] .theory-card-why,
+body[data-active-mode="cards"] .theory-upgrade > p,
+body[data-active-mode="cards"] .theory-song-blurb,
+body[data-active-mode="cards"] .theory-choice-detail,
+body[data-active-mode="cards"] .theory-cards-done p,
+body[data-active-mode="cards"] .theory-decode-note,
+body[data-active-mode="cards"] .theory-card-caption {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+body[data-active-mode="cards"] .theory-card-prompt {
+  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+  line-height: 1.3;
+  font-weight: 600;
+  color: #1c1915;
+}
+
+body[data-active-mode="cards"] .theory-card-answer {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+body[data-active-mode="cards"] .theory-card-why {
+  margin: 0.35rem 0 0;
+  color: #3f3a33;
+  font-size: 1rem;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+body[data-active-mode="cards"] .theory-card-prose {
+  display: grid;
+  gap: 0.15rem;
+  max-width: 38rem;
+}
+
+body[data-active-mode="cards"] .theory-card-hint,
+body[data-active-mode="cards"] .theory-card-flip {
+  margin-top: 0.65rem;
+  color: #6d675e;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body[data-active-mode="cards"] button.theory-card-play {
+  width: auto;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.34rem 1.15rem 0.34rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid #1c1915;
+  background: #1c1915;
+  color: #f7f4ef;
+  -webkit-text-fill-color: #f7f4ef;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.12rem, 2.5vw, 1.28rem);
+  letter-spacing: 0.01em;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-play-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: #f7f4ef;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+body[data-active-mode="cards"] .theory-play-icon::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0.28rem 0 0.28rem 0.46rem;
+  border-color: transparent transparent transparent #1c1915;
+  margin-left: 0.14rem;
+}
+
+body[data-active-mode="cards"] button.theory-card-play:hover,
+body[data-active-mode="cards"] button.theory-card-play[aria-pressed="true"] {
+  background: #1c1915;
+  color: #f7f4ef;
+  -webkit-text-fill-color: #f7f4ef;
+}
+
+body[data-active-mode="cards"] button.theory-card-play:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+body[data-active-mode="cards"] .theory-card-grade,
+body[data-active-mode="cards"] .theory-card-grade.is-again,
+body[data-active-mode="cards"] .theory-card-grade.is-good,
+body[data-active-mode="cards"] .theory-card-grade.is-easy {
+  min-height: 44px;
+  border-radius: 2px;
+  border: 1px solid #cfc8bc;
+  background: transparent;
+  color: #1c1915;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-cards-more,
+body[data-active-mode="cards"] .theory-cards-done .btn-primary {
+  width: auto;
+  justify-self: start;
+  min-height: 44px;
+  border-radius: 2px;
+  border: 1px solid #1c1915;
+  background: #1c1915;
+  color: #f7f4ef;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-text-btn {
+  width: auto;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0.2rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #1c1915;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-choice,
+body[data-active-mode="cards"] .theory-song,
+body[data-active-mode="cards"] .theory-plan {
+  border-radius: 2px;
+  border: 1px solid #d9d3c8;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-choice.is-selected,
+body[data-active-mode="cards"] .theory-plan.is-selected {
+  border-color: #1c1915;
+  box-shadow: none;
+  background: transparent;
+}
+
+body[data-active-mode="cards"] .theory-song-pattern,
+body[data-active-mode="cards"] .theory-plan-price,
+body[data-active-mode="cards"] .theory-choice-title,
+body[data-active-mode="cards"] .theory-song-title {
+  color: #1c1915;
+}
+
+body[data-active-mode="cards"] .theory-heard {
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+body[data-active-mode="cards"] .theory-heard-line {
+  color: #5c564c;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-kb-legend {
+  color: #5c564c;
+  font-weight: 500;
+  font-size: 0.75rem;
+  justify-content: center;
+}
+
+body[data-active-mode="cards"] .theory-cards-done h3,
+body[data-active-mode="cards"] .theory-song-list h3,
+body[data-active-mode="cards"] .theory-upgrade h3 {
+  font-size: 1.35rem;
+  color: #1c1915;
+}
+
+.theory-kb-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #1d3459;
+}
+
+.theory-kb-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr));
+  gap: 0.45rem 0.55rem;
+  align-items: start;
+}
+
+.theory-kb-cell .theory-kb-keys {
+  height: 5.5rem;
+}
+
+.theory-kb-cell .theory-kb-mark {
+  font-size: 0.68rem;
+}
+
+.theory-kb-cell.is-current {
+  background: #e7f0ff;
+  border-radius: 10px;
+  padding: 0.15rem 0.2rem 0.25rem;
+}
+
+.theory-kb-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  margin: 0;
+}
+
+.theory-kb-change {
+  min-width: 2.4rem;
+}
+
+.theory-kb-numeral {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.05;
+  font-weight: 800;
+  color: #1d6dee;
+}
+
+.theory-kb-name {
+  display: block;
+  margin-top: 0.08rem;
+  font-size: 0.92rem;
+  line-height: 1.15;
+  font-weight: 700;
+  color: #1d3459;
+}
+
+.theory-kb-name.is-solo {
+  font-size: 1.15rem;
+}
+
+.theory-kb-change.is-current {
+  background: #e7f0ff;
+  border-radius: 8px;
+  padding: 0.12rem 0.4rem 0.2rem;
+}
+
+.theory-kb-keys {
+  position: relative;
+  display: flex;
+  height: 7.6rem;
+  border: 1px solid #1c2430;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #12151b;
+}
+
+.theory-kb-white {
+  position: relative;
+  flex: 1 1 0;
+  background: #fff;
+  border-right: 1px solid #c5ccd6;
+}
+
+.theory-kb-white:last-of-type {
+  border-right: 0;
+}
+
+.theory-kb-black {
+  position: absolute;
+  top: 0;
+  width: calc(100% / var(--whites) * 0.58);
+  height: 58%;
+  background: #1b1f27;
+  border-radius: 0 0 5px 5px;
+  z-index: 1;
+}
+
+.theory-kb-mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.28rem;
+  z-index: 4;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: transparent;
+  letter-spacing: -0.02em;
+}
+
+.theory-kb-white.is-root { background: #1d6dee; }
+.theory-kb-white.is-third { background: #e07a1f; }
+.theory-kb-white.is-fifth { background: #1f9d55; }
+.theory-kb-white.is-other { background: #6d4aa8; }
+.theory-kb-black.is-root { background: #1d6dee; }
+.theory-kb-black.is-third { background: #e07a1f; }
+.theory-kb-black.is-fifth { background: #1f9d55; }
+.theory-kb-black.is-other { background: #6d4aa8; }
+
+.theory-kb-white.is-root .theory-kb-mark,
+.theory-kb-white.is-third .theory-kb-mark,
+.theory-kb-white.is-fifth .theory-kb-mark,
+.theory-kb-white.is-other .theory-kb-mark,
+.theory-kb-black .theory-kb-mark {
+  color: #fff;
+}
+
+.theory-kb-black .theory-kb-mark {
+  bottom: 0.12rem;
+  font-size: 0.68rem;
+}
+
+.theory-kb-key.is-shared::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0.18rem;
+  height: 42%;
+  border: 2px solid #111;
+  border-radius: 999px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.theory-kb-black.is-shared::after {
+  left: 6%;
+  right: 6%;
+  bottom: 0.08rem;
+  height: 46%;
+  border-color: #fff;
+  box-shadow: 0 0 0 1px #111;
+}
+
+.theory-kb-key.is-sounding {
+  outline: 3px solid #111;
+  outline-offset: -6px;
+  z-index: 2;
+}
+
+.theory-kb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+  margin: 0;
+  color: #24344f;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.theory-kb-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.theory-kb-swatch {
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.theory-kb-swatch.is-root { background: #1d6dee; }
+.theory-kb-swatch.is-third { background: #e07a1f; }
+.theory-kb-swatch.is-fifth { background: #1f9d55; }
+.theory-kb-swatch.is-other { background: #6d4aa8; }
+.theory-kb-swatch.is-shared {
+  background: transparent;
+  border: 2px solid #111;
+  border-radius: 99px;
+}
+
+.theory-cards-lab {
+  width: auto;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(29, 109, 238, 0.35);
+  background: #fff;
+  color: #1d4ea8;
+  font-weight: 700;
+}
+
+/* Physical card stack. Only the study screen, and only in cards mode. */
+body[data-active-mode="cards"] .app-shell:has(.theory-cards-layout.is-studying) {
+  max-width: 920px;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 0.4rem 0.75rem 0.45rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout.is-studying {
+  width: min(42rem, 100%);
+  height: calc(100dvh - 0.85rem);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-titles,
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-meter,
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-tabs,
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-filter,
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-path {
+  display: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-head {
+  align-items: center;
+  min-height: 44px;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0.2rem 1.15rem 1.2rem 0.15rem;
+}
+
+body[data-active-mode="cards"] .theory-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 26rem;
+  perspective: 1400px;
+}
+
+body[data-active-mode="cards"] .theory-stack::before,
+body[data-active-mode="cards"] .theory-stack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background: #f3efe6;
+  border: 1px solid #e3dcd0;
+  box-shadow: 0 8px 18px rgba(48, 38, 22, 0.05);
+}
+
+body[data-active-mode="cards"] .theory-stack::before {
+  transform: translate(7px, 8px);
+}
+
+body[data-active-mode="cards"] .theory-stack::after {
+  transform: translate(14px, 16px);
+}
+
+body[data-active-mode="cards"] .theory-flipper {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+body[data-active-mode="cards"] .theory-flipper.is-flipped {
+  transform: rotateY(180deg);
+}
+
+body[data-active-mode="cards"] .theory-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background: #fffdf8;
+  border: 1px solid #e4ddd2;
+  box-shadow: 0 14px 32px rgba(48, 38, 22, 0.1);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+body[data-active-mode="cards"] .theory-face.is-front {
+  transform: rotateY(0deg);
+}
+
+body[data-active-mode="cards"] .theory-face.is-back {
+  transform: rotateY(180deg);
+}
+
+body[data-active-mode="cards"] .theory-flipper .theory-face.is-back {
+  pointer-events: none;
+}
+
+body[data-active-mode="cards"] .theory-flipper.is-flipped .theory-face.is-back {
+  pointer-events: auto;
+}
+
+body[data-active-mode="cards"] .theory-flipper.is-flipped .theory-face.is-front {
+  pointer-events: none;
+}
+
+body[data-active-mode="cards"] button.theory-face.is-front {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 4.2rem 1.6rem 3.4rem;
+  border: 1px solid #e4ddd2;
+  border-radius: 22px;
+  background: #fffdf8;
+  color: #1c1915;
+  box-shadow: 0 14px 32px rgba(48, 38, 22, 0.1);
+  text-align: center;
+  cursor: pointer;
+}
+
+body[data-active-mode="cards"] .theory-face-topic,
+body[data-active-mode="cards"] .theory-face-hint {
+  position: absolute;
+  left: 1.2rem;
+  right: 1.2rem;
+  text-align: center;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  color: #6e675d;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-face-topic {
+  top: 0.75rem;
+  right: 0.7rem;
+  left: auto;
+  max-width: calc(100% - 0.5rem - clamp(7.7rem, 22vw, 8.7rem) - 2rem - 0.7rem);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 3;
+}
+
+body[data-active-mode="cards"] .theory-face-question {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(2.6rem, 6.5vw, 3.4rem);
+  line-height: 1.18;
+  font-weight: 600;
+  color: #1c1915;
+  max-width: 12em;
+  text-wrap: balance;
+  text-wrap: pretty;
+}
+
+body[data-active-mode="cards"] .theory-face-hint {
+  bottom: 1.2rem;
+  font-size: clamp(1.08rem, 2.2vw, 1.15rem);
+}
+
+body[data-active-mode="cards"] .theory-face.is-back {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(6.35rem, 14.2vw, 7.05rem) 1.05rem 0.35rem;
+  cursor: pointer;
+}
+
+body[data-active-mode="cards"] .theory-face-hit {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.7rem;
+  text-align: center;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb {
+  width: 100%;
+  max-width: 40rem;
+  justify-self: stretch;
+  align-self: stretch;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb > .theory-kb-keys {
+  height: clamp(11rem, 26vh, 17rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-title {
+  font-size: clamp(1.7rem, 3.4vw, 2.15rem);
+  line-height: 1.1;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-mark {
+  font-size: clamp(1.05rem, 2.6vw, 1.45rem);
+  bottom: 0.4rem;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-numeral {
+  font-size: clamp(1.55rem, 3.2vw, 2.05rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-name,
+body[data-active-mode="cards"] .theory-face .theory-kb-name.is-solo {
+  font-size: clamp(1.12rem, 2.4vw, 1.4rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-legend {
+  font-size: clamp(1rem, 2.1vw, 1.15rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-key.is-shared::after {
+  height: 2.2rem;
+  bottom: 0.32rem;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb:has(.theory-kb-row) {
+  width: 100%;
+  max-width: 40rem;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-row {
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: stretch;
+  max-width: none;
+  gap: 0.7rem 0.85rem;
+  margin: 0;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-cell {
+  min-width: 0;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-cell .theory-kb-keys {
+  height: clamp(6.6rem, 14vh, 9rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-cell .theory-kb-mark {
+  font-size: clamp(0.95rem, 2.2vw, 1.2rem);
+  bottom: 0.22rem;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-title,
+body[data-active-mode="cards"] .theory-face .theory-kb-changes {
+  justify-items: center;
+  text-align: center;
+}
+
+body[data-active-mode="cards"] .theory-face button.theory-card-play {
+  justify-self: center;
+  align-self: center;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-card-answer,
+body[data-active-mode="cards"] .theory-face .theory-card-why {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  text-align: center;
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+}
+
+body[data-active-mode="cards"] .theory-answer-line {
+  display: block;
+  white-space: nowrap;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-card-answer {
+  font-size: clamp(1.5rem, 3.7vw, 1.9rem);
+  line-height: 1.28;
+  font-weight: 600;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-card-why {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.6vw, 1.4rem);
+  line-height: 1.35;
+  color: #5c564c;
+  font-weight: 400;
+}
+
+body[data-active-mode="cards"] .theory-face button.theory-why-toggle,
+body[data-active-mode="cards"] .theory-face button.theory-heard-line,
+body[data-active-mode="cards"] .theory-face button.theory-cards-text-btn {
+  width: auto;
+  min-height: 44px;
+  padding: 0.2rem 0.35rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #6d675e;
+  box-shadow: none;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  font-size: clamp(1.12rem, 2.3vw, 1.2rem);
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-card-grades {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem 1.35rem;
+  margin: 0.15rem 0 0.15rem;
+  padding: 0;
+  border: 0;
+}
+
+body[data-active-mode="cards"] .theory-face button.theory-card-grade,
+body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-again,
+body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-good,
+body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-easy {
+  width: auto;
+  min-width: 4.4rem;
+  min-height: 44px;
+  padding: 0.2rem 0.15rem;
+  border: 0;
+  border-bottom: 1px solid #cfc8bc;
+  border-radius: 0;
+  background: transparent;
+  color: #1c1915;
+  box-shadow: none;
+  font-weight: 500;
+  font-size: clamp(1.22rem, 2.45vw, 1.32rem);
+}
+
+body[data-active-mode="cards"] .theory-face-brand {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.5rem;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  max-width: calc(100% - 1rem);
+  pointer-events: none;
+}
+
+body[data-active-mode="cards"] .theory-mark {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.06rem;
+  width: clamp(7.7rem, 22vw, 8.7rem);
+  height: auto;
+  border-radius: 0;
+  overflow: visible;
+  flex: 0 0 auto;
+  background: transparent;
+}
+
+body[data-active-mode="cards"] .theory-mark img {
+  position: static;
+  display: block;
+  height: auto;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+body[data-active-mode="cards"] .theory-mark-roundel {
+  width: clamp(3.7rem, 9.2vw, 4.2rem);
+}
+
+body[data-active-mode="cards"] .theory-mark-word {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  body[data-active-mode="cards"] button.theory-face.is-front,
+  body[data-active-mode="cards"] .theory-face button.theory-card-play,
+  body[data-active-mode="cards"] .theory-face button.theory-card-grade,
+  body[data-active-mode="cards"] .theory-face button.theory-why-toggle,
+  body[data-active-mode="cards"] .theory-face button.theory-heard-line,
+  body[data-active-mode="cards"] .theory-face button.theory-cards-text-btn {
+    width: auto;
+  }
+
+  body[data-active-mode="cards"] button.theory-face.is-front {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-active-mode="cards"] .theory-flipper {
+    transition: none;
+  }
+
+  body[data-active-mode="cards"] button.theory-card-play:active {
+    transform: none;
+  }
+}
+

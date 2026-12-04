@@ -9631,6 +9631,14 @@ function setMode(mode) {
     theoryState.runKeyboardPresses = 0;
   }
 
+  if (mode !== "cards" && window.BabyStepsTheoryCards) {
+    window.BabyStepsTheoryCards.stop();
+  }
+  if (mode === "cards" && window.BabyStepsTheoryCards) {
+    window.BabyStepsTheoryCards.show();
+    closeKeyCenterDrawer();
+  }
+
   clearTimeout(clearModeEnterTimer);
   clearModeEnterTimer = setTimeout(() => {
     document.querySelectorAll("[data-mode].mode-enter").forEach((section) => {
@@ -11305,6 +11313,44 @@ function scheduleSingleMidiNote(midi, startTimeSec, holdSeconds, velocity) {
   }
 
   return false;
+}
+
+/* Absolute-time chord for Theory Cards. One Tone trigger keeps the notes together.
+   Callers pass an audio-clock start, not a delay chain. */
+function scheduleMidiChordAt(midiNotes, startTimeSec, holdSeconds, velocity) {
+  const notes = (Array.isArray(midiNotes) ? midiNotes : []).filter((midi) => Number.isFinite(midi));
+  if (!notes.length) return false;
+  const hold = Math.max(0.03, Number(holdSeconds) || 0.2);
+  const gain = Math.max(0.05, Math.min(1, Number(velocity) || 0.8));
+  const when = Number(startTimeSec);
+  const startAt = Number.isFinite(when) ? when : getSchedulerNowSeconds() + 0.02;
+  if (isToneEngineAvailable() && toneEngineReady && toneSampler) {
+    try {
+      const toneNotes = notes.map((midi) => midiToNoteName(midi));
+      toneSampler.triggerAttackRelease(toneNotes.length === 1 ? toneNotes[0] : toneNotes, hold, startAt, gain);
+      return true;
+    } catch {
+      toneEngineReady = false;
+      toneSampler = null;
+    }
+  }
+  let any = false;
+  notes.forEach((midi) => {
+    if (scheduleSingleMidiNote(midi, startAt, hold, gain)) any = true;
+  });
+  return any;
+}
+
+function releaseSamplerNotes() {
+  if (!toneSampler || typeof toneSampler.releaseAll !== "function") return;
+  try {
+    const now = isToneEngineAvailable() && window.Tone && typeof window.Tone.now === "function"
+      ? window.Tone.now()
+      : undefined;
+    toneSampler.releaseAll(now);
+  } catch {
+    // The sampler may already be silent.
+  }
 }
 
 async function playPatternScheduled({
