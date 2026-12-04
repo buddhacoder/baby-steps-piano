@@ -443,8 +443,12 @@
     panel.querySelectorAll("[data-action='play'], [data-action='play-heard']").forEach((button) => {
       const heard = button.dataset.action === "play-heard";
       const on = state.playing && heard === (state.kbTarget === "heard");
-      button.textContent = on ? "Playing…" : "Play";
+      const label = on ? "Playing…" : "Play";
+      const word = button.querySelector(".theory-play-word");
+      if (word) word.textContent = label;
+      else button.textContent = label;
       button.setAttribute("aria-pressed", on ? "true" : "false");
+      if (button.dataset.action === "play") button.setAttribute("aria-label", on ? "Playing" : "Play this example");
     });
   }
 
@@ -543,31 +547,81 @@
     return String(text || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
   }
 
-  function answerExtract(text) {
+  function linePieces(text) {
+    const commaAt = text.lastIndexOf(", ");
+    if (text.length > 46 && commaAt > 8 && commaAt < text.length - 8) {
+      return { lead: text.slice(0, commaAt + 1), rest: text.slice(commaAt + 2) };
+    }
+    return { lead: text, rest: "" };
+  }
+
+  function splitSentence(sentence) {
+    const at = sentence.indexOf(": ");
+    if (at === -1) return [linePieces(sentence)];
+    return [linePieces(sentence.slice(0, at + 1)), linePieces(sentence.slice(at + 2))];
+  }
+
+  function answerLines(text) {
     const parts = cardSentences(text);
-    if (!parts.length) return "";
+    if (!parts.length) return [];
     const two = parts.slice(0, 2).join(" ");
-    if (parts.length === 1 || two.length <= 120) return two;
-    return parts[0];
+    const chosen = parts.length === 1 || two.length <= 120 ? parts.slice(0, 2) : [parts[0]];
+    return chosen.flatMap(splitSentence);
   }
 
   function whyPresentation(text) {
     const parts = cardSentences(text);
     const full = parts.join(" ");
-    if (!full) return { line: "", more: false, full: "" };
-    if (parts.length === 1 && full.length <= 100) return { line: full, more: false, full };
-    return { line: "", more: true, full };
+    if (!full) return { lines: [], more: false, full: "" };
+    if (parts.length === 1 && full.length <= 100) return { lines: splitSentence(parts[0]), more: false, full };
+    return { lines: [], more: true, full };
+  }
+
+  function appendWrappedLines(parent, className, lines) {
+    if (!lines.length) return;
+    const block = element("p", className);
+    lines.forEach((line) => {
+      const row = element("span", "theory-answer-line");
+      row.appendChild(document.createTextNode(line.lead));
+      if (line.rest) {
+        row.appendChild(document.createTextNode(" "));
+        const br = document.createElement("br");
+        br.className = "theory-break-narrow";
+        row.appendChild(br);
+        row.appendChild(document.createTextNode(line.rest));
+      }
+      block.appendChild(row);
+    });
+    parent.appendChild(block);
+  }
+
+  function cardMark() {
+    const wrap = element("span", "theory-mark");
+    const img = document.createElement("img");
+    img.src = "./assets/baby-steps-icon.png";
+    img.alt = "Baby Steps";
+    img.draggable = false;
+    wrap.appendChild(img);
+    return wrap;
+  }
+
+  function playControl() {
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "theory-card-play";
+    play.dataset.action = "play";
+    play.setAttribute("aria-label", "Play this example");
+    const icon = element("span", "theory-play-icon");
+    icon.setAttribute("aria-hidden", "true");
+    play.append(icon, element("span", "theory-play-word", "Play"));
+    return play;
   }
 
   function appendAudioControls(parent, card, spec) {
     const diagram = card && card.audio ? model.keyboardDiagram(card.audio, `${card.front || ""} ${card.back || ""}`) : null;
     if (diagram) parent.appendChild(renderKeyboard(diagram, "card"));
     if (spec) {
-      const play = element("button", "btn-primary theory-card-play", "Play");
-      play.type = "button";
-      play.dataset.action = "play";
-      play.setAttribute("aria-label", "Play this example");
-      parent.appendChild(play);
+      parent.appendChild(playControl());
     } else if (!diagram) {
       parent.appendChild(element("p", "theory-card-caption", "No audio on this card."));
     }
@@ -641,19 +695,25 @@
     front.dataset.action = "flip";
     front.setAttribute("aria-expanded", flipped ? "true" : "false");
     front.setAttribute("aria-label", "Show the answer");
+    const frontBrand = element("div", "theory-face-brand");
+    frontBrand.appendChild(cardMark());
     front.append(
+      frontBrand,
       element("span", "theory-face-topic", topicLabel),
       element("span", "theory-face-question", options.card.front || ""),
       element("span", "theory-face-hint", "Tap to flip")
     );
     const back = element("div", "theory-face is-back");
     back.dataset.action = "flip";
+    const backBrand = element("div", "theory-face-brand");
+    backBrand.appendChild(cardMark());
+    if (topicLabel) backBrand.appendChild(element("span", "theory-back-topic", topicLabel));
+    back.appendChild(backBrand);
     const hit = element("div", "theory-face-hit");
     const diagram = appendAudioControls(hit, options.card, options.spec);
-    const answer = answerExtract(options.card.back);
-    if (answer) hit.appendChild(element("p", "theory-card-answer", answer));
+    appendWrappedLines(hit, "theory-card-answer", answerLines(options.card.back));
     const why = whyPresentation(options.card.why);
-    if (why.line) hit.appendChild(element("p", "theory-card-why", why.line));
+    if (why.lines.length) appendWrappedLines(hit, "theory-card-why", why.lines);
     if (why.more) {
       const toggle = element("button", "theory-why-toggle", "Why?");
       toggle.type = "button";

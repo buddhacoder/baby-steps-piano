@@ -8261,19 +8261,44 @@ body[data-active-mode="cards"] .theory-card-flip {
 
 body[data-active-mode="cards"] button.theory-card-play {
   width: auto;
-  justify-self: start;
-  min-width: 6.5rem;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 0;
   min-height: 44px;
-  padding: 0.4rem 1.05rem;
-  border-radius: 2px;
+  padding: 0.28rem 0.95rem 0.28rem 0.55rem;
+  border-radius: 999px;
   border: 1px solid #1c1915;
   background: #1c1915;
   color: #f7f4ef;
   -webkit-text-fill-color: #f7f4ef;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
   font-weight: 600;
-  font-size: 1rem;
-  letter-spacing: 0;
+  font-size: 0.98rem;
+  letter-spacing: 0.01em;
   box-shadow: none;
+}
+
+body[data-active-mode="cards"] .theory-play-icon {
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: #f7f4ef;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+body[data-active-mode="cards"] .theory-play-icon::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0.28rem 0 0.28rem 0.46rem;
+  border-color: transparent transparent transparent #1c1915;
+  margin-left: 0.14rem;
 }
 
 body[data-active-mode="cards"] button.theory-card-play:hover,
@@ -8281,6 +8306,10 @@ body[data-active-mode="cards"] button.theory-card-play[aria-pressed="true"] {
   background: #1c1915;
   color: #f7f4ef;
   -webkit-text-fill-color: #f7f4ef;
+}
+
+body[data-active-mode="cards"] button.theory-card-play:active {
+  transform: translateY(1px) scale(0.97);
 }
 
 body[data-active-mode="cards"] .theory-card-grade,
@@ -8448,7 +8477,7 @@ body[data-active-mode="cards"] .theory-upgrade h3 {
 .theory-kb-white {
   position: relative;
   flex: 1 1 0;
-  background: linear-gradient(#ffffff, #f2f4f8);
+  background: #fff;
   border-right: 1px solid #c5ccd6;
 }
 
@@ -8479,10 +8508,10 @@ body[data-active-mode="cards"] .theory-upgrade h3 {
   letter-spacing: -0.02em;
 }
 
-.theory-kb-white.is-root { background: linear-gradient(#ffffff 44%, #1d6dee 44%); }
-.theory-kb-white.is-third { background: linear-gradient(#ffffff 44%, #e07a1f 44%); }
-.theory-kb-white.is-fifth { background: linear-gradient(#ffffff 44%, #1f9d55 44%); }
-.theory-kb-white.is-other { background: linear-gradient(#ffffff 44%, #6d4aa8 44%); }
+.theory-kb-white.is-root { background: #1d6dee; }
+.theory-kb-white.is-third { background: #e07a1f; }
+.theory-kb-white.is-fifth { background: #1f9d55; }
+.theory-kb-white.is-other { background: #6d4aa8; }
 .theory-kb-black.is-root { background: #1d6dee; }
 .theory-kb-black.is-third { background: #e07a1f; }
 .theory-kb-black.is-fifth { background: #1f9d55; }
@@ -8713,6 +8742,8 @@ body[data-active-mode="cards"] .theory-face-hint {
 
 body[data-active-mode="cards"] .theory-face-topic {
   top: 1.15rem;
+  left: 4.4rem;
+  right: 4.4rem;
   font-size: 0.78rem;
   letter-spacing: 0.04em;
 }
@@ -8734,7 +8765,7 @@ body[data-active-mode="cards"] .theory-face-hint {
 body[data-active-mode="cards"] .theory-face.is-back {
   display: flex;
   flex-direction: column;
-  padding: 1.15rem 1.15rem 0.35rem;
+  padding: 3.6rem 1.05rem 0.35rem;
   cursor: pointer;
 }
 
@@ -8781,7 +8812,20 @@ body[data-active-mode="cards"] .theory-face .theory-card-answer,
 body[data-active-mode="cards"] .theory-face .theory-card-why {
   font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   text-align: center;
-  max-width: 28rem;
+  width: min(100%, 36rem);
+  max-width: 36rem;
+  text-wrap: balance;
+  text-wrap: pretty;
+}
+
+body[data-active-mode="cards"] .theory-answer-line {
+  display: block;
+  text-wrap: balance;
+  text-wrap: pretty;
+}
+
+body[data-active-mode="cards"] br.theory-break-narrow {
+  display: none;
 }
 
 body[data-active-mode="cards"] .theory-face .theory-card-answer {
@@ -8840,7 +8884,56 @@ body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-easy {
   font-weight: 500;
 }
 
+body[data-active-mode="cards"] .theory-face-brand {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.75rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.5rem);
+  pointer-events: none;
+}
+
+body[data-active-mode="cards"] .theory-mark {
+  position: relative;
+  display: block;
+  width: 2.85rem;
+  height: 2.85rem;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: 0 0 auto;
+  background: transparent;
+}
+
+body[data-active-mode="cards"] .theory-mark img {
+  position: absolute;
+  width: 160%;
+  height: 160%;
+  max-width: none;
+  left: -29.84%;
+  top: -17.81%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+body[data-active-mode="cards"] .theory-back-topic {
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #6e675d;
+  text-align: left;
+}
+
 @media (max-width: 720px) {
+  body[data-active-mode="cards"] br.theory-break-narrow {
+    display: unset;
+  }
+
   body[data-active-mode="cards"] button.theory-face.is-front,
   body[data-active-mode="cards"] .theory-face button.theory-card-play,
   body[data-active-mode="cards"] .theory-face button.theory-card-grade,
@@ -8858,6 +8951,10 @@ body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-easy {
 @media (prefers-reduced-motion: reduce) {
   body[data-active-mode="cards"] .theory-flipper {
     transition: none;
+  }
+
+  body[data-active-mode="cards"] button.theory-card-play:active {
+    transform: none;
   }
 }
 
