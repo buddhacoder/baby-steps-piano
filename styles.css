@@ -8741,11 +8741,20 @@ body[data-active-mode="cards"] .theory-face-hint {
 }
 
 body[data-active-mode="cards"] .theory-face-topic {
-  top: 6.2rem;
-  left: 1.15rem;
-  right: 1.15rem;
+  top: 0.75rem;
+  right: 0.7rem;
+  left: auto;
+  max-width: calc(100% - 0.5rem - clamp(7.7rem, 22vw, 8.7rem) - 2rem - 0.7rem);
   font-size: 1rem;
-  letter-spacing: 0.03em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 3;
 }
 
 body[data-active-mode="cards"] .theory-face-question {
@@ -8974,26 +8983,6 @@ body[data-active-mode="cards"] .theory-mark-roundel {
 
 body[data-active-mode="cards"] .theory-mark-word {
   width: 100%;
-}
-
-body[data-active-mode="cards"] .theory-back-topic {
-  margin-top: 1.15rem;
-  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  line-height: 1.1;
-  color: #6e675d;
-  text-align: left;
-  white-space: nowrap;
-}
-
-@media (min-width: 721px) {
-  body[data-active-mode="cards"] .theory-face-topic {
-    top: 1.15rem;
-    left: 11rem;
-    right: 11rem;
-  }
 }
 
 @media (max-width: 720px) {

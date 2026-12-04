@@ -787,8 +787,8 @@
     back.dataset.action = "flip";
     const backBrand = element("div", "theory-face-brand");
     backBrand.appendChild(cardMark());
-    if (topicLabel) backBrand.appendChild(element("span", "theory-back-topic", topicLabel));
     back.appendChild(backBrand);
+    if (topicLabel) back.appendChild(element("span", "theory-face-topic", topicLabel));
     const hit = element("div", "theory-face-hit");
     const diagram = appendAudioControls(hit, options.card, options.spec);
     appendWrappedLines(hit, "theory-card-answer", answerLines(options.card.back));
