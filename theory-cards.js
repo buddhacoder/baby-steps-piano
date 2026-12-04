@@ -43,6 +43,10 @@
     wallTimers: [],
     silenceTimer: 0,
     focusCard: false,
+    animateFlip: false,
+    studyId: "",
+    whyOpen: false,
+    heardOpen: false,
     onboardStep: 1,
     onboardLevel: "",
     onboardGoal: "",
@@ -63,6 +67,7 @@
   let filterEl = null;
   let tabsEl = null;
   let pathEl = null;
+  let layoutEl = null;
 
   function readStorage() {
     try {
@@ -534,6 +539,26 @@
     );
   }
 
+  function cardSentences(text) {
+    return String(text || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+  }
+
+  function answerExtract(text) {
+    const parts = cardSentences(text);
+    if (!parts.length) return "";
+    const two = parts.slice(0, 2).join(" ");
+    if (parts.length === 1 || two.length <= 120) return two;
+    return parts[0];
+  }
+
+  function whyPresentation(text) {
+    const parts = cardSentences(text);
+    const full = parts.join(" ");
+    if (!full) return { line: "", more: false, full: "" };
+    if (parts.length === 1 && full.length <= 100) return { line: full, more: false, full };
+    return { line: "", more: true, full };
+  }
+
   function appendAudioControls(parent, card, spec) {
     const diagram = card && card.audio ? model.keyboardDiagram(card.audio, `${card.front || ""} ${card.back || ""}`) : null;
     if (diagram) parent.appendChild(renderKeyboard(diagram, "card"));
@@ -543,70 +568,114 @@
       play.dataset.action = "play";
       play.setAttribute("aria-label", "Play this example");
       parent.appendChild(play);
-      if (spec.description) parent.appendChild(element("p", "theory-card-caption", spec.description));
     } else if (!diagram) {
       parent.appendChild(element("p", "theory-card-caption", "No audio on this card."));
     }
     paintPlayButton();
+    return diagram;
   }
 
-  function appendHeardExample(parent, card) {
+  function appendHeardLine(parent, card, progression) {
+    if (progression) return;
     const example = card && card.id ? model.heardExample(card) : null;
-    if (example) {
-      const heard = element("div", "theory-heard");
-      const line = element("p", "theory-heard-line");
-      line.appendChild(document.createTextNode(example.line));
-      if (example.audio) {
-        const sample = element("button", "theory-cards-text-btn", "Play");
-        sample.type = "button";
-        sample.dataset.action = "play-heard";
-        sample.setAttribute("aria-label", example.line);
-        line.appendChild(sample);
-      }
-      heard.appendChild(line);
-      if (example.audio) {
-        const heardDiagram = model.keyboardDiagram(example.audio, example.line);
-        if (heardDiagram) heard.appendChild(renderKeyboard(heardDiagram, "heard"));
-      }
-      parent.appendChild(heard);
+    if (!example) return;
+    const heard = element("div", "theory-heard");
+    const line = element("button", "theory-heard-line", example.line);
+    line.type = "button";
+    line.dataset.action = "heard";
+    line.setAttribute("aria-expanded", state.heardOpen ? "true" : "false");
+    heard.appendChild(line);
+    if (state.heardOpen && example.audio) {
+      const heardDiagram = model.keyboardDiagram(example.audio, example.line);
+      if (heardDiagram) heard.appendChild(renderKeyboard(heardDiagram, "heard"));
+      const sample = element("button", "theory-cards-text-btn", "Play");
+      sample.type = "button";
+      sample.dataset.action = "play-heard";
+      sample.setAttribute("aria-label", example.line);
+      heard.appendChild(sample);
     }
+    parent.appendChild(heard);
   }
 
-  function renderCard(session, card) {
-    stage.replaceChildren();
-    const flipped = state.face === "back";
-    const expanded = card.audio ? model.expandCardAudio(card.audio) : null;
-    const spec = expanded && card.category !== "Keyboard" ? fitSpec(expanded) : expanded;
-    if (!flipped) {
-      const flip = document.createElement("button");
-      flip.type = "button";
-      flip.className = "theory-card";
-      flip.dataset.action = "flip";
-      flip.setAttribute("aria-expanded", "false");
-      flip.setAttribute("aria-label", "Show the answer");
-      const body = element("span", "theory-card-body");
-      body.appendChild(element("span", "theory-card-prompt", card.front));
-      body.appendChild(element("span", "theory-card-hint", "Tap to flip"));
-      flip.appendChild(body);
-      stage.appendChild(flip);
-      if (state.focusCard) {
-        state.focusCard = false;
-        flip.focus();
-      }
+  function markStudying(on) {
+    if (layoutEl) layoutEl.classList.toggle("is-studying", Boolean(on));
+  }
+
+  function settleFlip(flipper, flipped) {
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!state.animateFlip || reduce) {
+      flipper.classList.toggle("is-flipped", flipped);
+      state.animateFlip = false;
       return;
     }
+    state.animateFlip = false;
+    if (flipped) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => flipper.classList.add("is-flipped"));
+      });
+      return;
+    }
+    flipper.classList.add("is-flipped");
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => flipper.classList.remove("is-flipped"));
+    });
+  }
 
-    const controls = element("div", "theory-card-controls");
-    appendAudioControls(controls, card, spec);
-    const prose = element("div", "theory-card-prose");
-    prose.appendChild(element("p", "theory-card-prompt theory-card-answer", card.back));
-    prose.appendChild(element("p", "theory-card-why", card.why));
-    const backToQuestion = element("button", "theory-cards-text-btn theory-card-flip", "Tap to see the question");
-    backToQuestion.type = "button";
-    backToQuestion.dataset.action = "flip";
-    backToQuestion.setAttribute("aria-label", "Show the question");
-    prose.appendChild(backToQuestion);
-    controls.appendChild(prose);
+  function renderStudyCard(options) {
+    markStudying(true);
+    const cardId = options.id || "";
+    if (state.studyId !== cardId) {
+      state.studyId = cardId;
+      state.whyOpen = false;
+      state.heardOpen = false;
+    }
+    stage.replaceChildren();
+    const flipped = state.face === "back";
+    const topic = model.topicOf(options.card);
+    const topicLabel = options.topic || (topic ? topic.title : (options.card && options.card.category) || "");
+    const stack = element("div", "theory-stack");
+    const flipper = element("div", "theory-flipper");
+    const front = document.createElement("button");
+    front.type = "button";
+    front.className = "theory-face is-front";
+    front.dataset.action = "flip";
+    front.setAttribute("aria-expanded", flipped ? "true" : "false");
+    front.setAttribute("aria-label", "Show the answer");
+    front.append(
+      element("span", "theory-face-topic", topicLabel),
+      element("span", "theory-face-question", options.card.front || ""),
+      element("span", "theory-face-hint", "Tap to flip")
+    );
+    const back = element("div", "theory-face is-back");
+    back.dataset.action = "flip";
+    const hit = element("div", "theory-face-hit");
+    const diagram = appendAudioControls(hit, options.card, options.spec);
+    const answer = answerExtract(options.card.back);
+    if (answer) hit.appendChild(element("p", "theory-card-answer", answer));
+    const why = whyPresentation(options.card.why);
+    if (why.line) hit.appendChild(element("p", "theory-card-why", why.line));
+    if (why.more) {
+      const toggle = element("button", "theory-why-toggle", "Why?");
+      toggle.type = "button";
+      toggle.dataset.action = "why";
+      toggle.setAttribute("aria-expanded", state.whyOpen ? "true" : "false");
+      hit.appendChild(toggle);
+      if (state.whyOpen) hit.appendChild(element("p", "theory-card-why is-full", why.full));
+    }
+    appendHeardLine(hit, options.card, Boolean(diagram && diagram.changes.length > 1));
+    back.appendChild(hit);
+    if (options.grades) back.appendChild(options.grades);
+    flipper.append(front, back);
+    stack.appendChild(flipper);
+    stage.appendChild(stack);
+    settleFlip(flipper, flipped);
+    if (state.focusCard) {
+      state.focusCard = false;
+      front.focus();
+    }
+  }
+
+  function gradeRow() {
     const grades = element("div", "theory-card-grades");
     grades.setAttribute("role", "group");
     grades.setAttribute("aria-label", "How well did you know this?");
@@ -621,14 +690,18 @@
       button.setAttribute("aria-label", help);
       grades.appendChild(button);
     });
-    controls.appendChild(grades);
-    appendHeardExample(controls, card);
-    stage.appendChild(controls);
-    if (state.focusCard) {
-      state.focusCard = false;
-      const first = controls.querySelector("[data-action='play']") || controls.querySelector("[data-action='flip']");
-      if (first) first.focus();
-    }
+    return grades;
+  }
+
+  function renderCard(session, card) {
+    const expanded = card.audio ? model.expandCardAudio(card.audio) : null;
+    const spec = expanded && card.category !== "Keyboard" ? fitSpec(expanded) : expanded;
+    renderStudyCard({
+      id: card.id,
+      card,
+      spec,
+      grades: gradeRow()
+    });
   }
 
   function choiceButton(group, value, title, detail, selected) {
@@ -763,39 +836,7 @@
       return;
     }
     updateHeader(`${state.decodeIndex + 1} of ${cards.length}`, state.decodeIndex, cards.length);
-    stage.replaceChildren();
-    if (state.explain && state.decodeIndex === 0 && state.face === "front") {
-      const note = element("p", "theory-decode-note", state.explain);
-      stage.appendChild(note);
-    }
-    const flipped = state.face === "back";
     const spec = card.audio ? model.expandCardAudio(card.audio) : null;
-    stage.appendChild(element("p", "theory-path-label", song.title));
-    if (!flipped) {
-      const flip = document.createElement("button");
-      flip.type = "button";
-      flip.className = "theory-card";
-      flip.dataset.action = "flip";
-      flip.setAttribute("aria-expanded", "false");
-      flip.setAttribute("aria-label", "Show the answer");
-      const body = element("span", "theory-card-body");
-      body.appendChild(element("span", "theory-card-prompt", card.front));
-      body.appendChild(element("span", "theory-card-hint", "Tap to flip"));
-      flip.appendChild(body);
-      stage.appendChild(flip);
-      return;
-    }
-    const controls = element("div", "theory-card-controls");
-    appendAudioControls(controls, card, spec);
-    const prose = element("div", "theory-card-prose");
-    prose.appendChild(element("p", "theory-card-prompt theory-card-answer", card.back));
-    prose.appendChild(element("p", "theory-card-why", card.why));
-    const backToQuestion = element("button", "theory-cards-text-btn theory-card-flip", "Tap to see the question");
-    backToQuestion.type = "button";
-    backToQuestion.dataset.action = "flip";
-    backToQuestion.setAttribute("aria-label", "Show the question");
-    prose.appendChild(backToQuestion);
-    controls.appendChild(prose);
     const row = element("div", "theory-card-grades");
     const prev = element("button", "theory-card-grade", "Back");
     prev.type = "button";
@@ -805,8 +846,13 @@
     next.type = "button";
     next.dataset.action = "decode-next";
     row.append(prev, next);
-    controls.appendChild(row);
-    stage.appendChild(controls);
+    renderStudyCard({
+      id: `song:${song.id}:${state.decodeIndex}`,
+      topic: song.title,
+      card,
+      spec,
+      grades: row
+    });
   }
 
   function renderUpgrade() {
@@ -904,6 +950,7 @@
 
   function render() {
     if (!stage) return;
+    markStudying(false);
     syncTabs();
     if (!state.product.profile) {
       renderOnboarding();
@@ -973,6 +1020,8 @@
     state.product = productApi.claimSession(state.product, date, state.srs.category || "all");
     state.face = "front";
     state.focusCard = true;
+    state.whyOpen = false;
+    state.heardOpen = false;
     writeStorage();
     writeProduct();
     render();
@@ -1003,6 +1052,7 @@
 
   function onFlip() {
     state.face = state.face === "back" ? "front" : "back";
+    state.animateFlip = true;
     render();
   }
 
@@ -1227,6 +1277,7 @@
     if (!panel || stage) return;
     panel.replaceChildren();
     const layout = element("div", "theory-cards-layout");
+    layoutEl = layout;
     const head = element("div", "theory-cards-head");
     const lab = element("button", "theory-cards-lab", "Back");
     lab.type = "button";
@@ -1321,6 +1372,13 @@
         const card = song ? song.cards[state.decodeIndex] : currentCard(ensureSession().session);
         void playCard(card);
       } else if (name === "flip") onFlip();
+      else if (name === "why") {
+        state.whyOpen = !state.whyOpen;
+        render();
+      } else if (name === "heard") {
+        state.heardOpen = !state.heardOpen;
+        render();
+      }
       else if (name === "more") onMore();
       else if (name === "upgrade") {
         stop();

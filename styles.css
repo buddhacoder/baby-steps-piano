@@ -8054,7 +8054,7 @@ body[data-active-mode="cards"] .theory-cards-filter select {
   min-height: 44px;
 }
 
-/* Cards mode is a method-book page. These rules do not apply to other modes. */
+/* Cards mode. Study is a card stack; other views stay a quiet page. */
 body[data-active-mode="cards"] {
   --coach-dock-space: 0px;
   --coach-minimized-space: 0px;
@@ -8359,6 +8359,7 @@ body[data-active-mode="cards"] .theory-kb-legend {
   color: #5c564c;
   font-weight: 500;
   font-size: 0.75rem;
+  justify-content: center;
 }
 
 body[data-active-mode="cards"] .theory-cards-done h3,
@@ -8570,5 +8571,293 @@ body[data-active-mode="cards"] .theory-upgrade h3 {
   background: #fff;
   color: #1d4ea8;
   font-weight: 700;
+}
+
+/* Physical card stack. Only the study screen, and only in cards mode. */
+body[data-active-mode="cards"] .app-shell:has(.theory-cards-layout.is-studying) {
+  max-width: 920px;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 0.4rem 0.75rem 0.45rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout.is-studying {
+  width: min(42rem, 100%);
+  height: calc(100dvh - 0.85rem);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-titles,
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-meter,
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-tabs,
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-filter,
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-path {
+  display: none;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-head {
+  align-items: center;
+  min-height: 44px;
+}
+
+body[data-active-mode="cards"] .theory-cards-layout.is-studying .theory-cards-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0.2rem 1.15rem 1.2rem 0.15rem;
+}
+
+body[data-active-mode="cards"] .theory-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 26rem;
+  perspective: 1400px;
+}
+
+body[data-active-mode="cards"] .theory-stack::before,
+body[data-active-mode="cards"] .theory-stack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background: #f3efe6;
+  border: 1px solid #e3dcd0;
+  box-shadow: 0 8px 18px rgba(48, 38, 22, 0.05);
+}
+
+body[data-active-mode="cards"] .theory-stack::before {
+  transform: translate(7px, 8px);
+}
+
+body[data-active-mode="cards"] .theory-stack::after {
+  transform: translate(14px, 16px);
+}
+
+body[data-active-mode="cards"] .theory-flipper {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+body[data-active-mode="cards"] .theory-flipper.is-flipped {
+  transform: rotateY(180deg);
+}
+
+body[data-active-mode="cards"] .theory-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background: #fffdf8;
+  border: 1px solid #e4ddd2;
+  box-shadow: 0 14px 32px rgba(48, 38, 22, 0.1);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+body[data-active-mode="cards"] .theory-face.is-front {
+  transform: rotateY(0deg);
+}
+
+body[data-active-mode="cards"] .theory-face.is-back {
+  transform: rotateY(180deg);
+}
+
+body[data-active-mode="cards"] .theory-flipper .theory-face.is-back {
+  pointer-events: none;
+}
+
+body[data-active-mode="cards"] .theory-flipper.is-flipped .theory-face.is-back {
+  pointer-events: auto;
+}
+
+body[data-active-mode="cards"] .theory-flipper.is-flipped .theory-face.is-front {
+  pointer-events: none;
+}
+
+body[data-active-mode="cards"] button.theory-face.is-front {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 4.2rem 1.6rem 3.4rem;
+  border: 1px solid #e4ddd2;
+  border-radius: 22px;
+  background: #fffdf8;
+  color: #1c1915;
+  box-shadow: 0 14px 32px rgba(48, 38, 22, 0.1);
+  text-align: center;
+  cursor: pointer;
+}
+
+body[data-active-mode="cards"] .theory-face-topic,
+body[data-active-mode="cards"] .theory-face-hint {
+  position: absolute;
+  left: 1.2rem;
+  right: 1.2rem;
+  text-align: center;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  color: #6e675d;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-face-topic {
+  top: 1.15rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+body[data-active-mode="cards"] .theory-face-question {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1.7rem, 4.4vw, 2.35rem);
+  line-height: 1.25;
+  font-weight: 600;
+  color: #1c1915;
+  max-width: 14em;
+}
+
+body[data-active-mode="cards"] .theory-face-hint {
+  bottom: 1.15rem;
+  font-size: 0.82rem;
+}
+
+body[data-active-mode="cards"] .theory-face.is-back {
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem 1.15rem 0.35rem;
+  cursor: pointer;
+}
+
+body[data-active-mode="cards"] .theory-face-hit {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.55rem;
+  text-align: center;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb {
+  width: min(100%, 22rem);
+  justify-self: center;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb:has(.theory-kb-row) {
+  width: min(100%, 34rem);
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-row {
+  grid-template-columns: repeat(2, minmax(0, 12.5rem));
+  justify-content: center;
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-kb-title,
+body[data-active-mode="cards"] .theory-face .theory-kb-changes {
+  justify-items: center;
+  text-align: center;
+}
+
+body[data-active-mode="cards"] .theory-face button.theory-card-play {
+  justify-self: center;
+  align-self: center;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-card-answer,
+body[data-active-mode="cards"] .theory-face .theory-card-why {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  text-align: center;
+  max-width: 28rem;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-card-answer {
+  font-size: 1.05rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-card-why {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #5c564c;
+  font-weight: 400;
+}
+
+body[data-active-mode="cards"] .theory-face button.theory-why-toggle,
+body[data-active-mode="cards"] .theory-face button.theory-heard-line,
+body[data-active-mode="cards"] .theory-face button.theory-cards-text-btn {
+  width: auto;
+  min-height: 44px;
+  padding: 0.2rem 0.35rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #6d675e;
+  box-shadow: none;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+body[data-active-mode="cards"] .theory-face .theory-card-grades {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem 1.35rem;
+  margin: 0.15rem 0 0.15rem;
+  padding: 0;
+  border: 0;
+}
+
+body[data-active-mode="cards"] .theory-face button.theory-card-grade,
+body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-again,
+body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-good,
+body[data-active-mode="cards"] .theory-face button.theory-card-grade.is-easy {
+  width: auto;
+  min-width: 4.4rem;
+  min-height: 44px;
+  padding: 0.2rem 0.15rem;
+  border: 0;
+  border-bottom: 1px solid #cfc8bc;
+  border-radius: 0;
+  background: transparent;
+  color: #1c1915;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  body[data-active-mode="cards"] button.theory-face.is-front,
+  body[data-active-mode="cards"] .theory-face button.theory-card-play,
+  body[data-active-mode="cards"] .theory-face button.theory-card-grade,
+  body[data-active-mode="cards"] .theory-face button.theory-why-toggle,
+  body[data-active-mode="cards"] .theory-face button.theory-heard-line,
+  body[data-active-mode="cards"] .theory-face button.theory-cards-text-btn {
+    width: auto;
+  }
+
+  body[data-active-mode="cards"] button.theory-face.is-front {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-active-mode="cards"] .theory-flipper {
+    transition: none;
+  }
 }
 
